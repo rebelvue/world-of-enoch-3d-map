@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>World of Enoch - disc2 map + tools test</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font:13px -apple-system,system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none}#c{display:block;width:100%;height:100%;touch-action:none}
+#tag{position:fixed;top:10px;left:10px;right:10px;text-align:center;font-size:12px;color:rgba(255,255,255,.8);text-shadow:0 1px 3px #000;pointer-events:none}</style>
+</head><body>
+<canvas id="c"></canvas><div id="tag"></div>
+<script src="../three.min.js"></script>
+<script src="../OrbitControls.js"></script>
+<script src="disc2_places.js"></script>
+<script src="disc2_observed.js"></script>
+<script src="disc2_borders.js"></script>
+<script src="tools.js"></script>
+<script>
+(function () {
+  var Q = new URLSearchParams(location.search);
+  var MODE = Q.get('tiles') || 'disc2', L = +(Q.get('L') || 4), BASE = Q.get('base') || 'https://rebelvue.github.io/enoch-tiles/';
+  var R = 10, RKM = 20015, UPK = R / RKM;
+  window.__dt = { errors: [], loaded: 0, want: 0, ready: false };
+  var cv = document.getElementById('c');
+  var renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  var scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
+  var camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.001, 200);
+  camera.up.set(0, 0, -1); camera.position.set(0, 30, 0.0001); camera.lookAt(0, 0, 0);
+  var controls = new THREE.OrbitControls(camera, cv); controls.enableRotate = false; controls.screenSpacePanning = true; controls.target.set(0, 0, 0); controls.update();
+  // disc tiles (same tiling scheme as enoch-tiles: level L = 2^L x 2^L over [-1,1]^2, ty from top)
+  var n = 1 << L, loader = new THREE.TextureLoader(); loader.setCrossOrigin('anonymous');
+  function inDisc(ty, tx) { var x0 = tx / n * 2 - 1, x1 = (tx + 1) / n * 2 - 1, y0 = ty / n * 2 - 1, y1 = (ty + 1) / n * 2 - 1, cx = Math.min(Math.max(0, x0), x1), cy = Math.min(Math.max(0, y0), y1); return cx * cx + cy * cy < 1; }
+  for (var ty = 0; ty < n; ty++) for (var tx = 0; tx < n; tx++) {
+    if (!inDisc(ty, tx)) continue;
+    (function (ty, tx) {
+      var url = BASE + (MODE === 'disc2' ? 'disc2/' : '') + 'imagery/' + L + '/' + ty + '/' + tx + '.webp';
+      __dt.want++;
+      loader.load(url, function (t) {
+        t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+        var s = 2 * R / n, g = new THREE.PlaneGeometry(s, s); g.rotateX(-Math.PI / 2);
+        var m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true }));
+        m.position.set((tx + 0.5) * s - R, 0, (ty + 0.5) * s - R); scene.add(m); __dt.loaded++; check();
+      }, undefined, function () { __dt.errors.push('tile ' + url); __dt.loaded++; check(); });
+    })(ty, tx);
+  }
+  // borders (disc2 warped; old layout borders projected with the old layout formula, for the "old" comparison only)
+  function borders() {
+    var pos = [];
+    if (MODE === 'disc2') (window.DISC2_BORDERS || []).forEach(function (l) { for (var i = 0; i + 3 < l.length; i += 2) pos.push(l[i] * UPK, 0.001, l[i + 1] * UPK, l[i + 2] * UPK, 0.001, l[i + 3] * UPK); });
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    var ls = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthTest: false })); ls.renderOrder = 5; scene.add(ls);
+  }
+  if (Q.get('borders') !== '0') borders();
+  var tools = MODE === 'disc2' ? DiscTools.attach({ THREE: THREE, scene: scene, camera: camera, dom: cv, unitsPerKm: UPK, cfg: { speedKmh: +(Q.get('speed') || 880) } }) : null;
+  var tag = document.getElementById('tag');
+  tag.textContent = MODE === 'disc2' ? 'disc2 - native disc fit (imagery L' + L + ')' : 'old layout (imagery L' + L + ')';
+  function frame(r) {
+    // fit route bbox into the portrait view, top-down
+    var xs = r.path.map(function (p) { return p[0]; }), ys = r.path.map(function (p) { return p[1]; });
+    var x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
+    var cx = (x0 + x1) / 2 * UPK, cz = (y0 + y1) / 2 * UPK, w = (x1 - x0) * UPK * 1.5 + 0.4, h = (y1 - y0) * UPK * 1.5 + 0.4;
+    var fov = camera.fov * Math.PI / 180, hgt = Math.max(h / 2 / Math.tan(fov / 2), w / 2 / Math.tan(fov / 2) / camera.aspect);
+    cz += hgt * Math.tan(fov / 2) * 0.22; // leave room for the panel at the bottom
+    controls.target.set(cx, 0, cz); camera.position.set(cx, hgt, cz + 0.0001); camera.lookAt(cx, 0, cz); controls.update();
+  }
+  __dt.show = function (id) { var p = DiscTools.PRESETS.filter(function (x) { return x.id === id; })[0]; var r = tools.show(p.from, p.to, p.name); tools.compare(); frame(r); return { km: r.km, min: r.minutes, bearing: r.bearing, from: r.from.name, to: r.to.name }; };
+  __dt.top = function () { controls.target.set(0, 0, 0); camera.position.set(0, 2 * R / 2 / Math.tan(camera.fov * Math.PI / 360) / Math.min(1, camera.aspect) * 1.04, 0.0001); camera.lookAt(0, 0, 0); controls.update(); };
+  __dt.top();
+  function check() { if (__dt.loaded >= __dt.want) __dt.ready = true; }
+  addEventListener('resize', function () { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+  (function loop() { requestAnimationFrame(loop); renderer.render(scene, camera); })();
+  if (Q.get('preset') && tools) setTimeout(function () { __dt.show(Q.get('preset')); }, 0);
+})();
+</script>
+</body></html>
