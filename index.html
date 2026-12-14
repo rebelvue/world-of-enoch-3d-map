@@ -144,6 +144,11 @@
       .x-app.ui-off .x-bottom * { pointer-events: none !important; }
       /* time-of-day scrubber (today only): HH:MM, a day/night band for the view, the now marker and a glowing thumb */
       .x-ts { width: 100%; box-sizing: border-box; padding: 8px 12px 6px; border-radius: 18px; pointer-events: auto; touch-action: none; }
+      @media (min-width: 901px) {
+        .x-sheet { width: 360px; }
+        .x-ts { left: 50%; right: auto; transform: translateX(-50%); width: min(820px, calc(100vw - 48px)); }
+        .x-title { font-size: 21px; letter-spacing: 0.04em; }
+      }
       .x-ts__top { display: flex; align-items: center; gap: 10px; min-height: 34px; }
       .x-ts__t { font-family: "Geist", system-ui, sans-serif; font-size: 30px; line-height: 1; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 8px rgb(0 0 0 / 0.5); }
       .x-ts__d { display: flex; flex-direction: column; gap: 1px; min-width: 0; font: var(--type-caption); line-height: 1.25; color: rgb(255 255 255 / 0.6); white-space: nowrap; }
@@ -3650,6 +3655,7 @@
     <script src="modules_calendar.js"></script>
     <script src="modules_living.js"></script>
     <script src="modules_sky.js"></script>
+    <script src="modules_intro.js"></script>
     <script>
       (function () {
         var uiHidden = false;
