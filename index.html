@@ -715,7 +715,7 @@
           sh.fragmentShader = WFP + sh.fragmentShader
             .replace("#include <bumpmap_pars_fragment>", THREE.ShaderChunk.bumpmap_pars_fragment.split("bumpScale *").join("bumpScale * iceBF *").replace("vec2 dHdxy_fwd", "#define iceBF (1.0 - smoothstep(0.0002, 0.0015, length(vViewPosition)))\nvec2 dHdxy_fwd"))
             .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb *= 0.85 + 0.3 * texture2D(map, vUv * 0.071).g;") // a second, larger scale breaks the repeat
-            .replace("#include <output_fragment>", NIGHT);
+            .replace("#include <output_fragment>", NIGHT.split("#include <output_fragment>").join("outgoingLight += vec3(0.05, 0.075, 0.12) * (0.35 + 0.85 * nightK) + vec3(0.02, 0.03, 0.05) * mUp;\n#include <output_fragment>"));
         };
         var iceGeo = null, wall = new THREE.Mesh(new THREE.BufferGeometry(), iceMat);
         wall.visible = false; wall.frustumCulled = false; // floating origin must never cull the ring
@@ -748,7 +748,7 @@
           wall.geometry.dispose(); wall.geometry = g; wall.visible = true;
         }
         // sea at the foot, bergs, and a faint glow line seen from afar
-        var sea = new THREE.Mesh(new THREE.RingGeometry(R, R + 0.08, 512).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x0b2233, roughness: 0.85, metalness: 0 }));
+        var sea = new THREE.Mesh(new THREE.RingGeometry(R, R + 0.08, 512).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x14344d, roughness: 0.85, metalness: 0, emissive: 0x0a1c2e, emissiveIntensity: 0.7 }));
         world.add(sea);
         var bergG = new THREE.IcosahedronGeometry(1, 1), bp = bergG.attributes.position;
         for (i = 0; i < bp.count; i++) { var bx = bp.getX(i), by = bp.getY(i), bz = bp.getZ(i), bk = 0.7 + 0.6 * hash(bx * 10 + bz * 3, by * 10 + bz * 7); bp.setXYZ(i, bx * bk, by * bk, bz * bk); }
@@ -764,7 +764,7 @@
           bergs.setMatrixAt(i, M4.compose(P, Q, S3));
         }
         world.add(bergs);
-        var rimGlow = new THREE.Mesh(new THREE.RingGeometry(R - 0.015, R + 0.035, 512).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+        var rimGlow = new THREE.Mesh(new THREE.RingGeometry(R - 0.015, R + 0.035, 512).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
         rimGlow.position.y = 0.0025; rimGlow.frustumCulled = false; rimGlow.renderOrder = 5; sea.frustumCulled = false;
         world.add(pick(rimGlow, "ice"));
 
@@ -3459,7 +3459,7 @@
           tsUI();
           var mph = sk.ph; // lunar phase: new at 0, full at pi
           moonLight(moon, moonU, mph);
-          rimGlow.material.opacity = 0.5 * smooth(0.2, 2.5, Math.hypot(rr - R, cp.y));
+          rimGlow.material.opacity = 0.34 + 0.3 * smooth(0.2, 2.5, Math.hypot(rr - R, cp.y));
 
           // Hades motion
           // slow, smooth breathing only: no fast or random changes, so nothing blinks
