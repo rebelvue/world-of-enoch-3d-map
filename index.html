@@ -453,7 +453,7 @@
         // device profile: touch or narrow screens get a lighter pipeline
         var MOB = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window || innerWidth < 900;
         // phones: full sharpness when idle (min(devicePixelRatio, 2.5)), 1.5 while moving; tile budget and requests raised for close range
-        var PERF = MOB ? { prIdle: 2.5, prMove: 1.5, tiles: 300, cache: 900, G: 24, builds: 6, net: 20, ring: 3 } : { prIdle: 2, prMove: 1.5, tiles: 520, cache: 1400, G: 32, builds: 8, net: 24, ring: 4 }; // bigger cache + prefetch ring: tiles survive camera moves instead of reloading patchily
+        var PERF = MOB ? { prIdle: 3, prMove: 2.2, tiles: 300, cache: 900, G: 24, builds: 6, net: 20, ring: 3 } : { prIdle: 2.5, prMove: 2, tiles: 520, cache: 1400, G: 32, builds: 8, net: 24, ring: 4 }; // bigger cache + prefetch ring: tiles survive camera moves instead of reloading patchily
         var DPR = window.devicePixelRatio || 1, prNow = Math.min(DPR, PERF.prIdle);
         if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false; // hex colors are sRGB
         var renderer = new THREE.WebGLRenderer({ antialias: !MOB, logarithmicDepthBuffer: true, stencil: true });
@@ -2253,7 +2253,7 @@
           else if (k) k.forEach(function (c) { if (c.st === 2) tdraw(c, dt); }); // parent not built yet: its built kids fade in over the base disc
         }
         // screen-space LOD: split a tile while one of its imagery texels covers more than TPX screen pixels
-        var ZMAX = 19, TPX = 1.15, tfr = new THREE.Frustum(), tpm = new THREE.Matrix4(), tsph = new THREE.Sphere(), tv3 = new THREE.Vector3();
+        var ZMAX = 19, TPX = 0.65, // split earlier: imagery texels stay under one screen pixel tfr = new THREE.Frustum(), tpm = new THREE.Matrix4(), tsph = new THREE.Sphere(), tv3 = new THREE.Vector3();
         function tgeo(t) { // tile centre and horizontal bounding radius on the disc (cached)
           if (t.rd) return;
           var n = 1 << t.z, c = ll(mlat((t.y + 0.5) / n), (t.x + 0.5) / n * 360 - 180), rd = 0;
