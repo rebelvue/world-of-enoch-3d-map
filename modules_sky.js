@@ -421,8 +421,8 @@
     planetGroup = new THREE.Group();
     PLANETS.forEach(function (p) {
       var sp = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: glowTexture(THREE, p[6]), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.95 }));
-      sp.scale.set(p[7], p[7], 1); sp.renderOrder = 6; sp.name = "planet-" + p[0];
+        map: glowTexture(THREE, p[6]), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }));
+      sp.scale.set(p[7] * 0.22, p[7] * 0.22, 1); sp.renderOrder = 6; sp.name = "planet-" + p[0];
       planetSprites[p[0]] = sp; planetGroup.add(sp);
     });
     group.add(planetGroup);
