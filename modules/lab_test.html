@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>World of Enoch - Lab (standalone test)</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-select:none;user-select:none;font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #tag{position:fixed;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 12px);color:#cfd8ea;font:600 12px system-ui;background:rgba(18,22,34,.55);padding:8px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="tag">Lab standalone</div>
+<script src="../three.min.js"></script>
+<script src="../OrbitControls.js"></script>
+<script src="../enoch_sky.js"></script>
+<script>window.ENOCH_LAB = { manual: true };</script>
+<script src="lab_core.js"></script>
+<script src="lab_nav.js"></script>
+<script src="lab_exp.js"></script>
+<script src="lab_events.js"></script>
+<script src="lab_sens.js"></script>
+<script>
+(function () {
+  "use strict";
+  var LAB = window.ENOCH_LAB, M = LAB.M, R = 10, D2R = Math.PI / 180;
+  if (window.EM && !window.EM.skyAt) window.EM.skyAt = M.skyX; // the map sets EM.skyAt; the same ephemeris here
+  var cv = document.getElementById("c");
+  var renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, logarithmicDepthBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(innerWidth, innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
+  var scene = new THREE.Scene(); scene.background = new THREE.Color(0);
+  var camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.001, 200);
+  camera.position.set(0, 26, 9); var controls = new THREE.OrbitControls(camera, cv); controls.target.set(0, 0, 0); controls.enableDamping = true; controls.update();
+  var world = new THREE.Group(); scene.add(world);
+  // disc with the map's day/night law per pixel
+  var dU = { uTex: { value: null }, uSub: { value: new THREE.Vector3(0, 1, 0) }, uK: { value: 1 }, uOk: { value: 0 } };
+  var disc = new THREE.Mesh(new THREE.CircleGeometry(R, 256), new THREE.ShaderMaterial({ uniforms: dU,
+    vertexShader: "#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vP; void main(){ vP = (modelMatrix * vec4(position,1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP,1.0);\n#include <logdepthbuf_vertex>\n}",
+    fragmentShader: "#include <common>\n#include <logdepthbuf_pars_fragment>\nuniform sampler2D uTex; uniform vec3 uSub; uniform float uK, uOk; varying vec3 vP;\n" +
+      "void main(){\n#include <logdepthbuf_fragment>\n vec2 p = vP.xz; float r = length(p); float la = max(90.0 - r * 18.0, -84.0) * 0.0174533; float lo = atan(p.x, p.y);" +
+      " float c = sin(la) * uSub.x + cos(la) * uSub.y * cos(lo - uSub.z); float el = max(-34.0, 90.0 - acos(clamp(c, -1.0, 1.0)) * 57.29578 * uK);" +
+      " vec3 tx = uOk > 0.5 ? pow(texture2D(uTex, vec2(0.5 + p.x / 20.0, 0.5 - p.y / 20.0)).rgb, vec3(2.2)) : vec3(0.05, 0.1, 0.2);" +
+      " float d = pow(smoothstep(-18.0, 8.0, el), 2.6); vec3 night = vec3(0.0042, 0.0087, 0.024) + tx * 0.05; gl_FragColor = vec4(mix(night, tx * 1.25, d), 1.0); }" }));
+  disc.rotation.x = -Math.PI / 2; scene.add(disc);
+  new THREE.TextureLoader().load("../earth_disc_today_4k.webp", function (t) { t.anisotropy = 8; dU.uTex.value = t; dU.uOk.value = 1; });
+  // firmament (faint glass)
+  var dome = new THREE.Mesh(new THREE.SphereGeometry(10.3, 96, 48, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: "#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vN, vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv;\n#include <logdepthbuf_vertex>\n}",
+    fragmentShader: "#include <common>\n#include <logdepthbuf_pars_fragment>\nvarying vec3 vN, vV; void main(){\n#include <logdepthbuf_fragment>\n float f = pow(1.0 - abs(dot(vN, vV)), 3.0); gl_FragColor = vec4(vec3(0.45, 0.62, 1.0) * f * 0.55, f * 0.35); }" }));
+  scene.add(dome);
+  function glow(col, size) { return new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uC: { value: new THREE.Color(col) } },
+    vertexShader: "#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 vU; void main(){ vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);\n#include <logdepthbuf_vertex>\n}",
+    fragmentShader: "#include <common>\n#include <logdepthbuf_pars_fragment>\nuniform vec3 uC; varying vec2 vU; void main(){\n#include <logdepthbuf_fragment>\n float r = length(vU); float a = smoothstep(0.16, 0.12, r) * 3.0 + exp(-r * 6.0) * 0.9 + exp(-r * 2.0) * 0.12; gl_FragColor = vec4(uC * a, a); }" })); }
+  var sun = glow(0xfff1d6, 3.2), moon = glow(0xc9d6ff, 1.6); scene.add(sun); scene.add(moon);
+  // state like the map's ENOCH_STATE
+  var dayT = M.dayN(new Date()), live = true, speed = 0;
+  var S = window.ENOCH_STATE = { dayT: dayT, get date() { return M.dateN(this.dayT); }, sunPos: [0, 0, 0], moonPos: [0, 0, 0], sunAltAz: [0, 0], moonAltAz: [0, 0], sky: null, camera: camera, scene: scene, world: world, anchor: { x: 0, z: 0 }, toggles: {}, model: window.EM, R: 10, version: 2 };
+  var fly = null;
+  LAB.standalone = {
+    setTime: function (d) { dayT = M.dayN(d); live = false; },
+    flyTo: function (la, lo, altKm, tilt) { var p = M.ll(la, lo), h = Math.max(0.3, altKm / M.KM); fly = { t: 0, a: camera.position.clone(), b: new THREE.Vector3(p[0], h, p[1] + h * (tilt == null ? 0.8 : tilt)), ta: controls.target.clone(), tb: new THREE.Vector3(p[0], 0, p[1]) }; },
+    live: function () { live = true; }
+  };
+  var first = true, last = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (live) dayT = M.dayN(new Date()); S.dayT = dayT;
+    var k = M.sky(dayT), rs = (90 - k.sd) / 180 * R, rm = (90 - k.md) / 180 * R;
+    S.sunPos = [rs * Math.sin(k.sl), 3, rs * Math.cos(k.sl)]; S.moonPos = [rm * Math.sin(k.ml), 3, rm * Math.cos(k.ml)]; S.sky = k;
+    sun.position.set(S.sunPos[0], 3, S.sunPos[2]); moon.position.set(S.moonPos[0], 3, S.moonPos[2]); sun.lookAt(camera.position); moon.lookAt(camera.position);
+    dU.uSub.value.set(Math.sin(k.sd * D2R), Math.cos(k.sd * D2R), k.sl); dU.uK.value = M.K();
+    if (fly) { fly.t = Math.min(1, fly.t + dt / 1.6); var e = fly.t < 0.5 ? 4 * fly.t * fly.t * fly.t : 1 - Math.pow(-2 * fly.t + 2, 3) / 2; camera.position.lerpVectors(fly.a, fly.b, e); controls.target.lerpVectors(fly.ta, fly.tb, e); if (fly.t >= 1) fly = null; }
+    controls.update();
+    if (first) { first = false; LAB.init(scene, camera, renderer, S); }
+    LAB.update(S, dt);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  addEventListener("resize", function () { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
