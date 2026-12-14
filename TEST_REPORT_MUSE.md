@@ -1,28 +1,28 @@
 # World of Enoch model test report
 
-Generated: 2026-12-14T00:33:04.035Z
+Generated: 2026-12-14T08:31:46.488Z
 Parameters: disc radius 20015 km, daylight radius 10008 km, Sun height 6005 km.
 Observed values are comparison data only and do not drive rendering.
 
 ## Day length
 
-| Date | Place | Current model | Pure disc baseline | Observed approx |
+| Date | Place | Shipped model (pure disc) | Independent baseline | Observed approx |
 |---|---|---:|---:|---:|
-| 21 Dec 2026 | Bucharest | 8h 50m (07:49-16:39) | 6h 28m | 8h 50m |
-| 21 Dec 2026 | Jerusalem | 10h 04m (06:35-16:39) | 6h 55m | 10h 04m |
-| 21 Dec 2026 | Sydney | 14h 24m (05:41-20:05) | 5h 55m | 14h 25m |
-| 21 Dec 2026 | Cape Town | 14h 26m (05:32-19:57) | 5h 54m | 14h 25m |
-| 21 Dec 2026 | Ushuaia | 17h 20m (04:51-22:11) | 5h 08m | 17h 20m |
-| 21 Jun 2026 | Bucharest | 15h 32m (05:31-21:04) | 14h 02m | 15h 32m |
-| 21 Jun 2026 | Jerusalem | 14h 12m (05:34-19:48) | 12h 17m | 14h 14m |
-| 21 Jun 2026 | Sydney | 9h 54m (07:00-16:54) | 5h 59m | 9h 54m |
-| 21 Jun 2026 | Cape Town | 9h 54m (07:51-17:45) | 5h 59m | 9h 53m |
-| 21 Jun 2026 | Ushuaia | 7h 12m (09:59-17:11) | 3h 29m | 7h 12m |
-| 20 Mar 2026 | Bucharest | 12h 08m (06:19-18:28) | 10h 02m | not recorded |
-| 20 Mar 2026 | Jerusalem | 12h 08m (05:43-17:51) | 9h 29m | not recorded |
-| 20 Mar 2026 | Sydney | 12h 10m (06:58-19:07) | 6h 12m | not recorded |
-| 20 Mar 2026 | Cape Town | 12h 08m (06:49-18:58) | 6h 12m | not recorded |
-| 20 Mar 2026 | Ushuaia | 12h 10m (07:35-19:46) | 4h 52m | not recorded |
+| 21 Dec 2026 | Bucharest | 6h 38m (08:55-15:32) | 6h 28m | 8h 50m |
+| 21 Dec 2026 | Jerusalem | 7h 00m (08:06-15:08) | 6h 55m | 10h 04m |
+| 21 Dec 2026 | Sydney | 6h 00m (09:54-15:52) | 5h 55m | 14h 25m |
+| 21 Dec 2026 | Cape Town | 5h 58m (09:45-15:43) | 5h 54m | 14h 25m |
+| 21 Dec 2026 | Ushuaia | 5h 12m (10:56-16:07) | 5h 08m | 17h 20m |
+| 21 Jun 2026 | Bucharest | 14h 14m (06:11-20:24) | 14h 02m | 15h 32m |
+| 21 Jun 2026 | Jerusalem | 12h 24m (06:28-18:54) | 12h 17m | 14h 14m |
+| 21 Jun 2026 | Sydney | 6h 04m (08:54-15:00) | 5h 59m | 9h 54m |
+| 21 Jun 2026 | Cape Town | 6h 06m (09:46-15:51) | 5h 59m | 9h 53m |
+| 21 Jun 2026 | Ushuaia | 3h 36m (11:46-15:24) | 3h 29m | 7h 12m |
+| 20 Mar 2026 | Bucharest | 10h 10m (07:18-17:29) | 10h 02m | not recorded |
+| 20 Mar 2026 | Jerusalem | 9h 36m (06:59-16:35) | 9h 29m | not recorded |
+| 20 Mar 2026 | Sydney | 6h 16m (09:55-16:11) | 6h 12m | not recorded |
+| 20 Mar 2026 | Cape Town | 6h 16m (09:46-16:02) | 6h 12m | not recorded |
+| 20 Mar 2026 | Ushuaia | 4h 56m (11:13-16:09) | 4h 52m | not recorded |
 
 ## Route distances on the current disc layout
 
@@ -43,10 +43,10 @@ Observed values are comparison data only and do not drive rendering.
 
 ## Antarctic ring, 21 December, points at 84S every 15 degrees of longitude
 
-- 2026-12-21T00:00:00Z: current model lit 24/24, pure disc baseline lit 3/24
-- 2026-12-21T06:00:00Z: current model lit 24/24, pure disc baseline lit 3/24
-- 2026-12-21T12:00:00Z: current model lit 24/24, pure disc baseline lit 3/24
-- 2026-12-21T18:00:00Z: current model lit 24/24, pure disc baseline lit 3/24
+- 2026-12-21T00:00:00Z: shipped model lit 3/24, independent baseline lit 3/24
+- 2026-12-21T06:00:00Z: shipped model lit 3/24, independent baseline lit 3/24
+- 2026-12-21T12:00:00Z: shipped model lit 3/24, independent baseline lit 3/24
+- 2026-12-21T18:00:00Z: shipped model lit 3/24, independent baseline lit 3/24
 
 ## Southern Cross
 
