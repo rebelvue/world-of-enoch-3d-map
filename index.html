@@ -112,7 +112,18 @@
       .x-side button { pointer-events: auto; flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; cursor: pointer; background: rgb(20 20 24 / 0.38); border: 1px solid rgb(255 255 255 / 0.16); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: background var(--dur-quick), transform var(--dur-quick); }
       .x-side button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
       .x-side button.is-on { background: rgb(255 255 255 / 0.2); transform: scale(0.94); }
-      @media (max-width: 600px) { .x-side { top: calc(max(8px, env(safe-area-inset-top)) + 216px); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 164px); } }
+      @media (max-width: 600px) {
+        .x-side { top: calc(max(8px, env(safe-area-inset-top)) + 216px); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 164px); gap: 6px; }
+        .x-side--l { left: max(8px, env(safe-area-inset-left)); }
+        .x-side--r { right: max(8px, env(safe-area-inset-right)); }
+        .x-side button { width: 36px; height: 36px; }
+        .x-sheet { width: min(300px, calc(100vw - 16px)); }
+      }
+      .x-model { display: grid; gap: 8px; margin: 6px 0 2px; }
+      .x-model__read { margin: 0; font: var(--type-caption); line-height: 1.55; color: rgb(255 255 255 / 0.86); font-variant-numeric: tabular-nums; }
+      .x-model label { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font: var(--type-caption); color: var(--text-secondary); }
+      .x-model output { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+      .x-model input[type="range"] { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: #ffc860; }
       /* hide/show controls: the eye button sits under the home button; everything else fades */
       .x-eye { top: calc(max(8px, env(safe-area-inset-top)) + 3 * var(--tap) + 24px); transition: opacity 0.3s var(--ease-out); }
       .x-eye svg { width: 20px; height: 20px; }
@@ -180,7 +191,7 @@
       <div class="x-q x-glass" id="q" role="search" hidden>
         <div class="x-q__bar">
           <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7.8" cy="7.8" r="4.8" /><path d="M11.4 11.4L15 15" /></svg>
-          <input class="x-q__in" id="q-in" type="search" placeholder="Countries, cities" aria-label="Search places" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" />
+          <input class="x-q__in" id="q-in" type="search" placeholder="Countries, cities, biblical places" aria-label="Search places" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" />
           <button class="x-close" id="q-x" type="button" aria-label="Close search">✕</button>
         </div>
         <ul id="q-res" role="listbox" aria-label="Results"></ul>
@@ -229,6 +240,13 @@
           <button class="btn" type="button" data-v="rim">At the rim</button>
           <button class="btn" type="button" data-v="ground">Ground level over Jerusalem</button>
           <button class="btn" type="button" data-v="hades">Hades</button>
+        </div>
+        <p class="x-h">Model at view centre</p>
+        <div class="x-model">
+          <p class="x-model__read" id="model-read">Calculating...</p>
+          <label>Daylight radius <output id="model-day-out"></output><input id="model-day" type="range" min="4000" max="16000" step="100" /></label>
+          <label>Sun height <output id="model-sun-out"></output><input id="model-sun" type="range" min="1" max="6" step="0.1" /></label>
+          <button class="btn" id="model-reset" type="button">Reset model parameters</button>
         </div>
         <p class="fineprint" style="margin-top: 6px">Imagery: Sentinel-2 cloudless 2020 by <a href="https://s2maps.eu" target="_blank" rel="noopener">EOX</a> (contains modified Copernicus Sentinel data), CC BY-NC-SA 4.0. Elevation: Copernicus DEM GLO-90 (ESA/DLR/Airbus), GEBCO 2024. Terrain detail: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">Mapterhorn</a> (Copernicus GLO-30 and national open elevation data, see mapterhorn.com/attribution). Night lights derived from GHSL, European Commission JRC (GHS-BUILT-S R2023A). Time zones: timezone-boundary-builder, © OpenStreetMap contributors, ODbL.</p>
         <p class="x-h">Season</p>
@@ -2339,8 +2357,8 @@
         var JER = ll(31.78, 35.22);
         var VIEWS = {
           above: function (d) { return [V(0, d * 1.05, 0.01), V(0, 0, 0)]; },
-          side: function (d) { return [V(0, -1.6, d), V(0, -1.8, 0)]; },
-          rim: function () { var h = 60 * M; return [V(0.0035, h * 0.5 + 0.0006, R + 0.009), V(-0.0008, h * 0.5, R)]; },
+          side: function (d) { return [V(0, 2.2, d), V(0, 1.0, 0)]; }, // outside the dome at disc level: dome, waters, ice wall, pillars and underside in one frame
+          rim: function () { return [V(0.01, 0.0012, R + 0.035), V(-0.01, 0.0002, R - 0.01)]; }, // 70 km outside the rim, 2.4 km up, looking across the ice wall into the disc
           ground: function () { var x = JER[0] + 0.0012, z = JER[1] + 0.0014; return [V(x, hAt(x, z) + 0.0000055, z), V(JER[0], hAt(JER[0], JER[1]) + 0.00002, JER[1])]; },
           hades: function () { return [V(1.5, -1.3, 7.8), V(-1.2, -2.8, 0)]; },
           home: function (d) { return [V(0, 0.53 * d, 0.85 * d), V(0, 0.5, 0)]; }
@@ -2703,10 +2721,24 @@
 
         // search: an in-file index of continents (CONTS), countries (CI names, formal names, ISO codes) and cities (CITIES)
         function fold(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); } // case- and diacritic-insensitive
-        var SIDX = [], Q_MAX = 8, FLY_S = 1.5, TORD = { Continent: 0, Country: 1, City: 2 };
+        var SIDX = [], Q_MAX = 8, FLY_S = 1.5, TORD = { Continent: 0, Place: 1, Country: 2, City: 3 };
         CONTS.forEach(function (d) { SIDX.push({ n: d[0], t: "Continent", lat: d[1], lon: d[2] }); });
         CI.forEach(function (c, i) { SIDX.push({ n: c.n, t: "Country", id: i + 1, lat: c.lat, lon: c.lon, alt: [c.f, c.iso] }); });
         CITIES.forEach(function (c) { SIDX.push({ n: c[0], t: "City", lat: c[1], lon: c[2] }); });
+        // biblical and Enoch places: lat/lon places fly like cities; x/z places sit on the disc itself
+        [
+          ["Jerusalem (biblical)", 31.78, 35.22, 15, null], ["Bethlehem", 31.705, 35.202, 15, null],
+          ["Nazareth", 32.70, 35.30, 15, null], ["Mount Hermon", 33.42, 35.86, 60, "hermon"],
+          ["Mount Sinai", 28.54, 33.98, 60, null], ["Babylon", 32.54, 44.42, 60, null],
+          ["Nineveh", 36.36, 43.15, 60, null], ["Ur of the Chaldees", 30.96, 46.10, 60, null],
+          ["Mount Ararat", 39.70, 44.30, 120, null], ["Eden", -64.8, 90, 4000, "eden"],
+          ["Garden of Righteousness", -64.8, 90, 4000, "garden"], ["Seven mountains", -22.4, 45, 4000, "mts"],
+          ["Ice wall, ends of the earth", -84, 0, 4000, "ice"], ["Firmament", 0, 0, 30000, "dome"],
+          ["Waters above the firmament", 0, 0, 30000, "waters"]
+        ].forEach(function (d) { SIDX.push({ n: d[0], t: "Place", lat: d[1], lon: d[2], altKm: d[3], info: d[4], tag: "Biblical / Enoch" }); });
+        SIDX.push({ n: "Prison of the stars", t: "Place", x: Math.cos(-0.9) * 15.6, z: Math.sin(-0.9) * 15.6, altKm: 30000, info: "prison", tag: "Biblical / Enoch" });
+        SIDX.push({ n: "Sheol", t: "Place", view: "hades", info: "sheol", tag: "Biblical / Enoch" });
+        SIDX.push({ n: "Hades", t: "Place", view: "hades", info: "sheol", tag: "Biblical / Enoch" });
         SIDX.forEach(function (e) {
           e.f = fold(e.n); e.af = (e.alt || []).map(fold).filter(Boolean);
           e.tag = e.t;
@@ -2747,6 +2779,12 @@
         function qGo(e) {
           qOpen(false); sheetOpen(false); infoEl.hidden = true;
           var p, b;
+          if (e.t === "Place") {
+            if (e.view) { goView(e.view); if (e.info) openInfo(e.info); return; }
+            p = e.x != null ? [e.x, e.z] : ll(e.lat, e.lon);
+            if (e.info) openInfo(e.info);
+            return flyTo(V(p[0], 0, p[1]), (e.altKm || 60) / KM);
+          }
           if (e.t === "Continent") { p = ll(e.lat, e.lon); return flyTo(V(p[0], 0, p[1]), 4000 / KM); } // about 4,000 km up
           if (e.t === "City") { p = ll(e.lat, e.lon); return flyTo(V(p[0], ground(p[0], p[1]), p[1]), 15 / KM); } // about 15 km up
           if (e.t === "Country") { // select it (the spotlight card shows today's countries), then fit its extent
@@ -3109,6 +3147,30 @@
           return { ms: Math.round((dayT + 10957.5) * 86400000), la: la, lo: lo, sunEl: EM.elLL(la, lo, k.sd, k.sl), moonEl: EM.elLL(la, lo, k.md, k.ml, 1), dec: k.sd, gate: EM.gate(k.sd), circ: EM.circ(k.sd), sunR_km: (90 - k.sd) / 180 * 20015, rise: day.rise, set: day.set, len: day.len, polar: day.polar, moonPct: EM.illum(k.ph) * 100, phase: EM.phaseName(k.ph), dayKm: EM.dayKm, live: tsLive(), season: !!TS.season, base: tsBase().toDateString() };
         };
         window.harkDbg.elAt = function (x, z) { return sunElAt(x, z); };
+        // model panel: live prediction at the view centre plus the two parameters that drive it
+        (function () {
+          var read = $("model-read"), dayIn = $("model-day"), sunIn = $("model-sun"),
+              dayOut = $("model-day-out"), sunOut = $("model-sun-out");
+          if (!read || !dayIn || !sunIn) return;
+          function fmtMin(m) { if (m == null) return "--:--"; var t = Math.round(m) % 1440; return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); }
+          function fmtLen(m) { return Math.floor(m / 60) + "h " + String(Math.round(m % 60)).padStart(2, "0") + "m"; }
+          function sync() {
+            dayIn.value = EM.dayKm; sunIn.value = EM.sunH;
+            dayOut.textContent = Math.round(EM.dayKm).toLocaleString() + " km";
+            sunOut.textContent = Math.round(EM.sunH * KM).toLocaleString() + " km";
+          }
+          function update() {
+            if (!sheet.classList.contains("is-open")) return;
+            var m = window.harkDbg.model();
+            read.textContent = "Gate " + m.gate + " · Sun circuit " + Math.round(m.sunR_km).toLocaleString() + " km from centre" +
+              " · Sunrise " + fmtMin(m.rise) + " · Sunset " + fmtMin(m.set) + " · Day " + fmtLen(m.len) +
+              " · Moon " + m.moonPct.toFixed(0) + "% " + m.phase.toLowerCase();
+          }
+          dayIn.addEventListener("input", function () { EM.dayKm = +dayIn.value; sync(); update(); kick(); });
+          sunIn.addEventListener("input", function () { EM.sunH = +sunIn.value; sync(); update(); kick(); });
+          $("model-reset").addEventListener("click", function () { EM.dayKm = 10008; EM.sunH = 3; sync(); update(); kick(); });
+          sync(); setInterval(update, 1000);
+        })();
         window.harkDbg.ts = function () { return { live: tsLive(), held: TS.held, drag: TS.drag, ret: !!TS.ret, min: tsMin(dayT), now: tsMin(skyNow() + dbgDT), txt: TS.txt, st: TS.st, sky: SKY[skyI][0] }; };
         var right = new THREE.Vector3(), fwd = new THREE.Vector3(), mvd = new THREE.Vector3();
         function resize() {
@@ -3261,7 +3323,8 @@
           WU.uNF.value = cp.y > 0 ? 1 - smooth(0.5, 2, akm) : 0; // moonlit floor raised below 2 km
           WU.uHz.value = Math.sqrt(2 * 6371 * Math.max(akm, 0.001) + akm * akm) / KM; WU.uHzK.value = cp.y > 0 ? 1 - smooth(50, 300, akm) : 0; // light haze at the true horizon, near the ground only
           var clkOn = cp.y > 0 && akm < 3 && Math.hypot(cp.x, cp.z) < R; CLK.x = cp.x; CLK.z = cp.z; if (clkOn !== CLK.on) { CLK.on = clkOn; clkTick(); } // clock HUD below 3000 m
-          altEl.textContent = (Math.abs(akm) < 10 ? akm.toFixed(3) : Math.abs(akm) < 1000 ? akm.toFixed(1) : Math.round(akm).toLocaleString()) + " km";
+          var aAbs = Math.abs(akm);
+          altEl.textContent = (akm < 0 ? "Depth " : "Altitude ") + (aAbs < 10 ? aAbs.toFixed(3) : aAbs < 1000 ? aAbs.toFixed(1) : Math.round(aAbs).toLocaleString()) + " km" + (akm < 0 ? " below disc" : "");
 
           // borders (today's only)
           bordDraw(show.borders && cp.y > 0 ? 0.55 : 0, akm);
@@ -3404,6 +3467,15 @@
               // place names: continents far out; inside the selection when one is picked; near the center below 800 km
               if (op > 0.01 && PLACE[L.set] && sel.on && sel.mk) { if (!inSel(L) || (L.set === "K" && L.el.textContent === sel.name)) op = 0; }
               else if (op > 0.01 && PLACE[L.set] && !(akm < 800) && L.set !== "R") op = 0;
+              // near the ground, place names belong to the neighbourhood, not the horizon:
+              // keep only labels within a radius that grows with altitude
+              if (op > 0.01 && PLACE[L.set] && akm < 800 && !(sel.on && sel.mk) &&
+                  Math.hypot(L.p.x - cp.x, L.p.z - cp.z) > Math.max(0.02, altRef * 3)) op = 0;
+              // firmament and waters labels belong to side views, not projected over the disc from above
+              if (op > 0.01 && L.set === "dome" && (cp.y > 14 || cp.y < -0.1)) op = 0;
+              // Enoch feature labels stay out of street-level views unless they are nearby
+              if (op > 0.01 && (L.set === "fixed" || L.set === "ice") && akm < 300 &&
+                  Math.hypot(L.p.x - cp.x, L.p.z - cp.z) > 1) op = 0;
               L.vb = op;
             } else op = L.vb || 0;
             if (sheolHide && L.set === "hades") op = 0;

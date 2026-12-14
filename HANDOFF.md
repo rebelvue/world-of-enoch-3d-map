@@ -179,3 +179,12 @@ Levi: "Focus strictly on 2026, the current day, to lighten the load. Remove hist
 - Aircraft dots: pin-point from far away (size 0.9-1.1 px far -> ~3 px below 400 km), so 10k aircraft no longer merge into blobs.
 - Plug-in state: `window.ENOCH_STATE` (dayT, date, sunPos, moonPos, sunAltAz, moonAltAz, sky, camera, scene, world, anchor, toggles, model) and `ENOCH_ON(ev, fn)` / `ENOCH_EMIT` (events: frame, time, toggle, season, preset, select). Separate modules (sky.js, enoch_features.js, surface.js) plug in by script tag.
 - Debug: `harkDbg.setDate(y,m,d,h,mi)`, `setUTC(iso)`, `speed(i)`, `season(on)`, `live()`, `model(lat, lon, tzMin)` (sunEl, moonEl, dec, gate, circ, sunR_km, rise/set/len in local minutes, moonPct, phase), `elAt(x,z)`.
+
+## v2 phase 2a (2026-12-14, Muse, continuing after Hark reached the daily limit)
+- Camera presets: Side now sits outside the dome at disc level (y 2.2, target y 1.0) framing dome, waters, ice wall, pillars and underside; it previously ended below the disc. Rim now sits 70 km outside the rim at 2.4 km looking across the ice wall into the disc.
+- Altitude readout: negative values read "Depth N km below disc" instead of a negative altitude.
+- Labels: below 800 km, place labels are culled by disc distance from the camera (radius max(0.02, altRef*3) units) so distant country names no longer pile up on the horizon at ground level; firmament/waters labels hide in top-down view (camera y > 14) instead of projecting over the disc; Enoch feature labels stay out of street-level views unless nearby.
+- Search: biblical/Enoch places added to SIDX as type "Place" (tag "Biblical / Enoch"), including x/z disc places (prison of the stars) and view places (Sheol/Hades go to the Hades preset); entries with an info key open the scripture card. Placeholder updated.
+- Model panel in the sheet (`#model-read`, `#model-day`, `#model-sun`, `#model-reset`): live gate, Sun circuit radius, sunrise/sunset/day length and Moon phase at the view centre via `harkDbg.model()`, plus daylight-radius (EM.dayKm) and Sun-height (EM.sunH) sliders with reset to 10,008 km / 3 units. Firmament height (EM.domeK) is still unused by rendering, so no slider for it yet.
+- Portrait: side control clusters are 36 px and fully inside the safe area; sheet width capped to viewport.
+- Still open from v2: Arctic centre detail, Enoch feature visibility pass, every toggle visible or removed, shareable links, pure disc geometry swap in enoch_sky.js (option A), fitted disc layout (wip/discmap), integration of wip modules.
