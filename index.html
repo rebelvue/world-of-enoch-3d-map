@@ -118,6 +118,11 @@
         .x-side--r { right: max(8px, env(safe-area-inset-right)); }
         .x-side button { width: 36px; height: 36px; }
         .x-sheet { width: min(300px, calc(100vw - 16px)); }
+        .x-ts__top { gap: 6px; }
+        .x-ts__t { font-size: 23px; }
+        .x-ts__d { max-width: 96px; overflow: hidden; }
+        .x-sp { padding: 8px 5px; }
+        .x-now { padding: 0 9px; }
       }
       .x-model { display: grid; gap: 8px; margin: 6px 0 2px; }
       .x-model__read { margin: 0; font: var(--type-caption); line-height: 1.55; color: rgb(255 255 255 / 0.86); font-variant-numeric: tabular-nums; }
@@ -220,7 +225,7 @@
           <button class="x-tog" type="button" data-t="cities" aria-pressed="true">Cities</button>
           <button class="x-tog" type="button" data-t="cine" aria-pressed="true">Cinematic look</button>
           <button class="x-tog" type="button" data-t="lbox" aria-pressed="false">Letterbox</button>
-          <button class="x-tog" type="button" data-t="planes" aria-pressed="true">Aircraft</button>
+          <button class="x-tog" type="button" data-t="planes" aria-pressed="false">Aircraft</button>
           <button class="x-tog" type="button" data-t="spray" aria-pressed="false" title="Project chemtrail account. Official explanation: persistent contrails from ice crystals in humid air">Spray trails (chemtrail account)</button>
         </div>
         <p class="fineprint">Aircraft and spray trails show at flight altitude. Wind portals, borders and cities follow the view.</p>
@@ -332,7 +337,7 @@
         var $ = function (id) { return document.getElementById(id); };
 
         // UI first, so captions fill even if WebGL fails
-        var show = { dome: true, sky: true, borders: true, winds: true, cities: true, planes: true, spray: false, veg: false, cine: true, lbox: false }, playing = true;
+        var show = { dome: true, sky: true, borders: true, winds: true, cities: true, planes: false, spray: false, veg: false, cine: true, lbox: false }, playing = true;
         var lab = { reg: true, cty: true, bib: true, city: true, enoch: false }, labSaved = null; // Countries and Cities on by default
         var YEAR = 2026; // the map shows the present day only (history removed 2026-11-18)
         document.querySelectorAll(".x-tog[data-t]").forEach(function (b) {
@@ -502,12 +507,12 @@
         scene.add(fill);
 
         // stars: set in the inner surface of the firmament only (radius 10.28, just inside the 10.3 dome); outside is void
-        var SN = 3500, sp = new Float32Array(SN * 3), sa = new Float32Array(SN * 3), sc = new Float32Array(SN * 3);
+        var SN = 9000, sp = new Float32Array(SN * 3), sa = new Float32Array(SN * 3), sc = new Float32Array(SN * 3);
         for (var i = 0; i < SN; i++) {
           var u = 0.04 + Math.random() * 0.96, th = Math.random() * Math.PI * 2, rr = 10.28, sq = Math.sqrt(1 - u * u);
           sp[i * 3] = rr * sq * Math.cos(th); sp[i * 3 + 1] = rr * u; sp[i * 3 + 2] = rr * sq * Math.sin(th);
           var mg = Math.pow(Math.random(), 3.2); // most stars faint, a few bright
-          sa[i * 3] = 0.9 + mg * 2.6; sa[i * 3 + 1] = 0.25 + mg * 0.75; sa[i * 3 + 2] = Math.random() * 6.283;
+          sa[i * 3] = 0.9 + mg * 3.4; sa[i * 3 + 1] = 0.22 + mg * 1.15; sa[i * 3 + 2] = Math.random() * 6.283;
           var tk = Math.random(), sc0 = tk < 0.3 ? [0.72, 0.82, 1.0] : tk < 0.75 ? [1.0, 0.98, 0.95] : tk < 0.92 ? [1.0, 0.9, 0.75] : [1.0, 0.8, 0.62];
           sc[i * 3] = sc0[0]; sc[i * 3 + 1] = sc0[1]; sc[i * 3 + 2] = sc0[2];
         }
@@ -518,8 +523,8 @@
         var starU = { uPx: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uDim: { value: 0 } };
         var starMat = new THREE.ShaderMaterial({
           transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: starU,
-          vertexShader: "#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec3 aS; attribute vec3 aC; uniform float uPx, uT, uTw, uDim; varying vec3 vC; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); float tw = 1.0 - uTw * 0.22 * (0.5 + 0.5 * sin(uT * 0.7 + aS.z)); vC = aC * aS.y * tw * (1.0 - 0.97 * uDim); gl_PointSize = aS.x * uPx; gl_Position = projectionMatrix * mv;\n#include <logdepthbuf_vertex>\n}",
-          fragmentShader: "#include <logdepthbuf_pars_fragment>\nvarying vec3 vC; void main(){\n#include <logdepthbuf_fragment>\nfloat d = length(gl_PointCoord - 0.5) * 2.0; if (d >= 1.0) discard; float a = exp(-d * d * 4.0); gl_FragColor = vec4(vC * a, 1.0); }"
+          vertexShader: "#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec3 aS; attribute vec3 aC; uniform float uPx, uT, uTw, uDim; varying vec3 vC; varying float vB; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); float tw = 1.0 - uTw * 0.22 * (0.5 + 0.5 * sin(uT * 0.7 + aS.z)); vC = aC * aS.y * tw * (1.0 - 0.97 * uDim); vB = aS.y; gl_PointSize = aS.x * uPx; gl_Position = projectionMatrix * mv;\n#include <logdepthbuf_vertex>\n}",
+          fragmentShader: "#include <logdepthbuf_pars_fragment>\nvarying vec3 vC; varying float vB; void main(){\n#include <logdepthbuf_fragment>\nvec2 pc = gl_PointCoord - 0.5; float d = length(pc) * 2.0; if (d >= 1.0) discard; float a = exp(-d * d * 4.0); float spike = smoothstep(0.75, 1.2, vB) * (exp(-abs(pc.x) * 42.0) + exp(-abs(pc.y) * 42.0)) * exp(-d * 2.6) * 0.55; gl_FragColor = vec4(vC * (a + spike), 1.0); }"
         }), stars = new THREE.Points(sg, starMat);
         stars.frustumCulled = false;
         stars.renderOrder = 4;
@@ -697,7 +702,7 @@
           return iceY(d, x, z, T);
         }
         var iceT = tex("ice", true, true), iceU = { uAM2: { value: new THREE.Vector2() } }, ICE_S = 0.00005; // ice texture repeats every 100 m
-        var iceMat = new THREE.MeshStandardMaterial({ map: iceT, bumpMap: iceT, bumpScale: 0.6, color: 0xe8f2fa, roughness: 0.92, metalness: 0, side: THREE.FrontSide });
+        var iceMat = new THREE.MeshStandardMaterial({ map: iceT, bumpMap: iceT, bumpScale: 0.6, color: 0xe8f2fa, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
         iceMat.onBeforeCompile = function (sh) {
           Object.assign(sh.uniforms, WU, iceU); sh.uniforms.uMix = uni.uMix;
           sh.vertexShader = "attribute float aYA, aK; attribute vec3 aNA; uniform float uMix; uniform vec2 uAM2;\n" + WVP + sh.vertexShader
@@ -712,7 +717,7 @@
             .replace("#include <output_fragment>", NIGHT);
         };
         var iceGeo = null, wall = new THREE.Mesh(new THREE.BufferGeometry(), iceMat);
-        wall.visible = false;
+        wall.visible = false; wall.frustumCulled = false; // floating origin must never cull the ring
         world.add(pick(wall, "ice"));
         function iceBuild() {
           var rows = [[0, 1, -0.00002], [0, 1, 0]].concat(ICE_D.map(function (d) { return [d, 0, 0]; })), NR = rows.length, W1 = ICE_N + 1, NV = NR * W1;
@@ -759,7 +764,7 @@
         }
         world.add(bergs);
         var rimGlow = new THREE.Mesh(new THREE.RingGeometry(R - 0.015, R + 0.035, 512).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
-        rimGlow.position.y = 0.0025;
+        rimGlow.position.y = 0.0025; rimGlow.frustumCulled = false; rimGlow.renderOrder = 5; sea.frustumCulled = false;
         world.add(pick(rimGlow, "ice"));
 
         // soft glow markers: additive radial sprites resting on the terrain, gently pulsing
@@ -1108,15 +1113,21 @@
         world.add(sky);
         // the sun: a camera-facing quad drawing a limb-darkened photosphere and a soft corona that fades to zero at its edges
         var LOGV = "#include <common>\n#include <logdepthbuf_pars_vertex>\n", LOGF = "#include <logdepthbuf_pars_fragment>\n";
+        var sunU = { uT: { value: 0 } };
         var sun = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), new THREE.ShaderMaterial({
-          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+          uniforms: sunU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
           vertexShader: LOGV + "varying vec2 vP; void main(){ vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}",
-          fragmentShader: LOGF + "varying vec2 vP; void main(){\n#include <logdepthbuf_fragment>\n" +
+          fragmentShader: LOGF + "uniform float uT; varying vec2 vP;" +
+            "float sh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }" +
+            "float sn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sh(i), sh(i + vec2(1, 0)), f.x), mix(sh(i + vec2(0, 1)), sh(i + vec2(1, 1)), f.x), f.y); }" +
+            "void main(){\n#include <logdepthbuf_fragment>\n" +
             "float r = length(vP), rd = 0.12, q = clamp(r / rd, 0.0, 1.0); float mu = sqrt(max(1.0 - q * q, 0.0));" +
-            " vec3 disc = vec3(1.0, 0.96, 0.88) * (1.0 - 0.62 * (1.0 - mu) - 0.15 * (1.0 - mu * mu)) * 1.15; disc = mix(disc, vec3(1.0, 0.82, 0.6), (1.0 - mu) * 0.35);" +
+            " float gran = 0.82 + 0.36 * sn(vP * 90.0 + vec2(uT * 0.35, -uT * 0.22)) * sn(vP * 47.0 - vec2(uT * 0.18, uT * 0.27));" +
+            " vec3 disc = vec3(1.0, 0.96, 0.88) * (1.0 - 0.62 * (1.0 - mu) - 0.15 * (1.0 - mu * mu)) * 1.5 * gran; disc = mix(disc, vec3(1.0, 0.8, 0.55), (1.0 - mu) * 0.4);" +
             " float inD = 1.0 - smoothstep(rd * 0.97, rd * 1.03, r);" +
-            " float x = max(r - rd, 0.0); float cor = (0.45 * exp(-x * 26.0) + 0.16 * exp(-x * 7.0)) * (1.0 - smoothstep(0.55, 1.0, r));" +
-            " vec3 c = disc * inD + vec3(1.0, 0.86, 0.62) * cor * (1.0 - inD); gl_FragColor = vec4(c, 1.0); }"
+            " float ang = atan(vP.y, vP.x); float stream = 0.65 + 0.7 * sn(vec2(ang * 4.5, r * 2.0 - uT * 0.05)) * sn(vec2(ang * 11.0 + 7.0, r * 3.5));" +
+            " float x = max(r - rd, 0.0); float cor = (0.55 * exp(-x * 24.0) + 0.22 * exp(-x * 6.0) * stream + 0.07 * exp(-x * 2.2) * stream) * (1.0 - smoothstep(0.7, 1.0, r));" +
+            " vec3 c = disc * inD + vec3(1.0, 0.87, 0.64) * cor * (1.0 - inD); gl_FragColor = vec4(c, 1.0); }"
         }));
         sun.renderOrder = 6;
         sky.add(sun);
@@ -1135,12 +1146,12 @@
             "void main(){\n#include <logdepthbuf_fragment>\n" +
             "vec3 p = normalize(vO); float mar = smoothstep(0.47, 0.6, fbm(p * 1.7 + 4.0)); float alb = 0.62 * mix(1.0, 0.58, mar) * (0.82 + 0.36 * fbm(p * 9.0));" +
             " float cr = crat(p * 5.0) * 0.6 + crat(p * 11.0 + 2.0) * 0.4; alb *= 1.0 + 0.22 * cr;" +
-            " float l = dot(normalize(vN), normalize(uL)); float lit = smoothstep(-0.04, 0.3, l) * max(l, 0.0) * 1.25 + smoothstep(-0.04, 0.12, l) * 0.12;" +
+            " float l = dot(normalize(vN), normalize(uL)); float lit = smoothstep(-0.02, 0.22, l) * pow(max(l, 0.0), 0.82) * 1.45 + smoothstep(-0.02, 0.1, l) * 0.1;" +
             " float rim = pow(1.0 - max(dot(normalize(vN), vec3(0.0, 0.0, 1.0)), 0.0), 3.0);" +
-            " vec3 c = vec3(alb) * vec3(1.0, 0.98, 0.95) * (lit + 0.07) + vec3(0.05, 0.06, 0.08) * rim; gl_FragColor = vec4(c, uA); }"
+            " vec3 c = vec3(alb) * vec3(1.0, 0.98, 0.95) * lit + vec3(alb) * vec3(0.32, 0.42, 0.62) * 0.1 * (1.0 - smoothstep(-0.05, 0.25, l)) + vec3(0.1, 0.13, 0.19) * rim * (0.35 + lit); gl_FragColor = vec4(c, uA); }"
         }));
-        var moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(200, 215, 240), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.18 }));
-        moonGlow.scale.set(1.3, 1.3, 1); moonGlow.renderOrder = 6;
+        var moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(200, 215, 240), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.26 }));
+        moonGlow.scale.set(1.7, 1.7, 1); moonGlow.renderOrder = 6;
         moon.add(moonGlow);
         sky.add(moon);
         // Moon phase lighting (view space): the lit limb faces the Sun's direction on screen and the lit share seen by the
@@ -1693,13 +1704,15 @@
             "vec3 tx(vec2 u){ return texture2D(uTex, clamp(u, 0.0005, 0.9995)).rgb; }\n" +
             "void main(){ vec2 u = vU, q = u - 0.5; float r2 = dot(q, q); vec3 c;\n" +
             " if (uHi > 0.5) { vec2 o = q * r2 * 0.012; c = vec3(tx(u + o).r, tx(u).g, tx(u - o).b); } else c = tx(u);\n" + // edge CA
-            " if (uHi > 0.5) { vec3 b = vec3(0.0); for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; vec3 s = tx(u + vec2(cos(a), sin(a)) * 6.0 / uRes); b += max(s - 0.72, 0.0); } c += b * 0.09; }\n" + // soft bloom
+            " { vec3 b = vec3(0.0); float br = uHi > 0.5 ? 7.0 : 5.0; for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; vec3 s = tx(u + vec2(cos(a), sin(a)) * br / uRes); b += max(s - 0.68, 0.0); } c += b * (uHi > 0.5 ? 0.13 : 0.1); }\n" + // bloom, every tier
             " float sv = uSun.z; if (sv > 0.0) { vec2 sp = uSun.xy; float lum = dot(tx(sp), vec3(0.3, 0.6, 0.1)); float k = sv * smoothstep(0.55, 0.95, lum); vec2 d = u - sp; d.x *= uRes.x / uRes.y;\n" +
             "  c += vec3(1.0, 0.78, 0.55) * k * (exp(-abs(d.y) * 260.0) * exp(-abs(d.x) * (uHi > 0.5 ? 2.2 : 5.0)) * 0.35 + exp(-length(d) * 9.0) * 0.12);\n" + // anamorphic streak + glow
-            "  if (uHi > 0.5) { vec3 gr = vec3(0.0); vec2 st = (sp - u) / 14.0; vec2 p = u; for (int i = 0; i < 14; i++) { p += st; gr += max(tx(p) - 0.8, 0.0); } c += gr / 14.0 * k * 0.45 * vec3(1.0, 0.9, 0.75); } }\n" + // god-rays
+            "  if (uHi > 0.5) { vec3 gr = vec3(0.0); vec2 st = (sp - u) / 14.0; vec2 p = u; for (int i = 0; i < 14; i++) { p += st; gr += max(tx(p) - 0.8, 0.0); } c += gr / 14.0 * k * 0.45 * vec3(1.0, 0.9, 0.75); }" +
+            "  vec2 ax = vec2(0.5) - sp; for (int i = 1; i <= 4; i++) { vec2 gp = sp + ax * float(i) * 0.55; float gd = length((u - gp) * vec2(uRes.x / uRes.y, 1.0)); c += vec3(0.55, 0.75, 0.65) * k * 0.05 * exp(-gd * gd * 90.0) / float(i); }" + // lens ghosts down the axis
+            "  c += vec3(1.0, 0.62, 0.38) * k * 0.1 * exp(-length(d) * 4.5); }\n" + // warm halation
             " float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(c, c * vec3(0.92, 1.0, 1.06), (1.0 - smoothstep(0.0, 0.45, l)) * 0.35); c = mix(c, c * vec3(1.06, 1.0, 0.9), smoothstep(0.45, 1.0, l) * 0.3);\n" + // teal/amber split
             " c = mix(c, c * vec3(1.12, 0.98, 0.82), uGold * 0.5); c = mix(c, c * vec3(0.85, 0.95, 1.15), uBlue * 0.45);\n" + // golden / blue hour
-            " c = mix(vec3(l), c, 1.06); c *= 1.0 - smoothstep(0.18, 0.72, r2 * 1.6) * 0.32;\n" + // gentle saturation, vignette
+            " c = mix(vec3(l), c, 1.08); c = c * c * (3.0 - 2.0 * clamp(c, 0.0, 1.0)) * 0.22 + c * 0.82; c *= 1.0 - smoothstep(0.16, 0.72, r2 * 1.6) * 0.38;\n" + // saturation, deep blacks, vignette
             " c += (h(u * uRes + fract(uT) * 91.7) - 0.5) * 0.028;\n" + // grain
             " float lb = step(abs(q.y), 0.5 * mix(1.0, clamp((uRes.x / uRes.y) / 2.39, 0.6, 1.0), uLB)); c *= lb;\n" +
             " gl_FragColor = vec4(c, 1.0); }" }));
@@ -1935,6 +1948,7 @@
         add("A great gulf fixed (Luke 16:26)", gc.x, gc.z, "hades", "x-label--fire", -1.0, "gulf");
         add("Tartarus (2 Peter 2:4)", 0, 0, "hades", "x-label--fire", -3.3, "tartarus");
         add("Pillars of the earth (1 Samuel 2:8)", Math.cos(Math.PI / 8) * 7.5, Math.sin(Math.PI / 8) * 7.5, "hades", "x-label--sky", -1.6, "pillars");
+        labels.forEach(function (L) { if (!L.cat) L.cat = CAT[L.set]; }); // Enoch markers start off and the toggle really controls them
 
         // streaming detail: Esri imagery on a quadtree of Web Mercator tiles + self-hosted enoch-tiles relief (Copernicus DEM GLO-90 land, GEBCO 2024 sea) far out and Mapterhorn close up, true scale, drawn relative to each tile's center
         var TC = new Map(), EC = new Map(), TQ = [], TACT = 0, ROOTS = [], ST = { on: false, k: 0, c: [0, 0], rad: 0, t: 0, n: 0 }, tileRoot = new THREE.Group(), DEG = Math.PI / 180, ecx = null;
@@ -3435,10 +3449,12 @@
             }
           }
           sky.visible = show.sky;
+          marks.forEach(function (m) { if (m.s.parent === world) m.s.visible = lab.enoch; }); // Enoch glow markers off by default
           sun.visible = cp.distanceTo(sun.position) > 1.0; moonGlow.visible = cp.distanceTo(moon.position) > 0.8; // no glow quad can fill the screen
           sunLight.intensity = show.sky ? 1.1 : 0;
           amb.intensity = show.sky ? 0.06 : 0.45;
           sun.quaternion.copy(camera.quaternion); // the sun quad always faces the viewer
+          sunU.uT.value = now % 3600;
           tsUI();
           var mph = sk.ph; // lunar phase: new at 0, full at pi
           moonLight(moon, moonU, mph);
