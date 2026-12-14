@@ -68,12 +68,12 @@ print("moon_4k.jpg done")
 S = 4096
 gran = fbm(S, S, 96, 6, wrap_x=False)
 cells = fbm(S, S, 384, 3, wrap_x=False)
-hot = 0.78 + 0.5 * (gran - 0.5) + 0.34 * (cells - 0.5)
+hot = 0.86 + 0.34 * (gran - 0.5) + 0.22 * (cells - 0.5)
 sun = np.zeros((S, S, 3), np.float32)
-sun[:, :, 0] = np.clip(hot * 1.12, 0, 1)
-sun[:, :, 1] = np.clip(hot * 0.94, 0, 1)
-sun[:, :, 2] = np.clip(hot * 0.72 - 0.08, 0, 1)
-for _ in range(46):  # sunspots with penumbra
+sun[:, :, 0] = np.clip(hot * 1.06, 0, 1)
+sun[:, :, 1] = np.clip(hot * 1.0, 0, 1)
+sun[:, :, 2] = np.clip(hot * 0.9 - 0.03, 0, 1)
+for _ in range(15):  # sunspots with penumbra
     cx, cy = rng.normal(0.5, 0.24) * S, rng.normal(0.5, 0.24) * S
     r = float(np.exp(rng.normal(np.log(38), 0.8)))
     x0, x1 = int(cx - r * 3), int(cx + r * 3); y0, y1 = int(cy - r * 3), int(cy + r * 3)
@@ -82,6 +82,6 @@ for _ in range(46):  # sunspots with penumbra
     pen = np.clip(1 - (d - 0.55) / 1.5, 0, 1)
     umb = np.clip(1 - d / 0.62, 0, 1)
     ys = np.clip(yy, 0, S - 1); xs = np.clip(xx, 0, S - 1)
-    sun[ys, xs] *= (1 - 0.45 * pen[:, :, None]) * (1 - 0.62 * umb[:, :, None])
+    sun[ys, xs] *= (1 - 0.3 * pen[:, :, None]) * (1 - 0.45 * umb[:, :, None])
 Image.fromarray((np.clip(sun, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6)).save("sun_4k.jpg", quality=90)
 print("sun_4k.jpg done")
