@@ -78,7 +78,7 @@ const routes = [
   ["Perth", [-31.95, 115.86], "Johannesburg", [-26.20, 28.05], 8300],
   ["Buenos Aires", [-34.60, -58.38], "Cape Town", [-33.93, 18.42], 6900],
   ["Auckland", [-36.85, 174.76], "Santiago", [-33.45, -70.67], 9650],
-  ["Bucharest", [44.43, 26.10], "Jerusalem", [31.78, 35.22], 1570],
+  ["Bucharest", [44.43, 26.10], "Jerusalem", [31.78, 35.22], 1615],
   ["New York", [40.71, -74.01], "London", [51.51, -0.13], 5570]
 ].map(([a, pa, b, pb, observedKm]) => {
   const [x1, z1] = disc(pa[0], pa[1]), [x2, z2] = disc(pb[0], pb[1]);

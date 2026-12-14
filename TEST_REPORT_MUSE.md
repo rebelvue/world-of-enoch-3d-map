@@ -1,6 +1,6 @@
 # World of Enoch model test report
 
-Generated: 2026-12-14T00:25:06.449Z
+Generated: 2026-12-14T00:33:04.035Z
 Parameters: disc radius 20015 km, daylight radius 10008 km, Sun height 6005 km.
 Observed values are comparison data only and do not drive rendering.
 
@@ -32,7 +32,7 @@ Observed values are comparison data only and do not drive rendering.
 | Perth to Johannesburg | 18,369 | 8,300 | 2.21x |
 | Buenos Aires to Cape Town | 17,166 | 6,900 | 2.49x |
 | Auckland to Santiago | 23,418 | 9,650 | 2.43x |
-| Bucharest to Jerusalem | 1,676 | 1,570 | 1.07x |
+| Bucharest to Jerusalem | 1,676 | 1,615 | 1.04x |
 | New York to London | 5,944 | 5,570 | 1.07x |
 
 ## Moon phase
