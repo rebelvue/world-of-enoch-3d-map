@@ -136,7 +136,11 @@
       .x-ts__fill { flex: 1; }
       .x-now { flex: none; height: 32px; padding: 0 13px; border-radius: 16px; border: 1px solid rgb(255 255 255 / 0.2); background: rgb(255 255 255 / 0.1); color: #fff; font: var(--type-caption); font-weight: var(--weight-medium); cursor: pointer; transition: opacity 0.3s, background 0.2s; touch-action: manipulation; }
       .x-now:active { background: rgb(255 255 255 / 0.22); }
-      .x-ts:not(.is-off) .x-now { opacity: 0.45; }
+      .x-ts:not(.is-off) .x-now { display: none; }
+      .x-now { height: 44px; border-width: 6px 0; border-style: solid; border-color: transparent; background-clip: padding-box; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25); background-color: rgb(120 200 255 / 0.22); }
+      .x-sea.is-on { background-color: rgb(255 200 120 / 0.3); color: #ffe2b0; }
+      .x-ts__date { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+      #ts-d { cursor: pointer; text-decoration: underline dotted rgb(255 255 255 / 0.35); text-underline-offset: 3px; }
       .x-ts__track { position: relative; height: 34px; margin: 6px 4px 0; cursor: grab; touch-action: none; outline: none; }
       .x-ts__track:active { cursor: grabbing; }
       .x-ts__band, .x-ts__ticks { position: absolute; left: 0; right: 0; top: 11px; height: 12px; border-radius: 6px; }
@@ -251,10 +255,11 @@
         <div class="x-ts x-glass" id="ts">
           <div class="x-ts__top">
             <span class="x-ts__t" id="ts-t">--:--</span>
-            <span class="x-ts__d"><b id="ts-d">Today</b><span class="x-ts__s" id="ts-s">Live</span></span>
+            <span class="x-ts__d"><b id="ts-d" role="button" tabindex="0" aria-label="Pick a date">Today</b><input type="date" id="ts-date" class="x-ts__date" aria-label="Date" tabindex="-1"><span class="x-ts__s" id="ts-s">Live</span></span>
             <span class="x-ts__fill"></span>
             <button class="x-sp" id="sky-spd" type="button" aria-label="Sky speed: Live, the current time. Tap to change">Live</button>
-            <button class="x-now" id="ts-now" type="button" aria-label="Back to the current time">Now</button>
+            <button class="x-sp x-sea" id="ts-sea" type="button" aria-pressed="false" aria-label="Pause the season: keep the date, the sky keeps turning">Season</button>
+            <button class="x-now" id="ts-now" type="button" aria-label="Return to live, the current date and time">Return to live</button>
           </div>
           <div class="x-ts__track" id="ts-track" role="slider" tabindex="0" aria-label="Time of day" aria-valuemin="0" aria-valuemax="1439" aria-valuenow="0">
             <div class="x-ts__band" id="ts-band"></div>
@@ -282,6 +287,7 @@
     </div>
     <script src="hark.js"></script>
     <script src="three.min.js"></script>
+    <script src="enoch_sky.js"></script>
     <script>
       (function () {
         var MONTHS = ["June", "July", "August", "September", "October", "November", "December", "January", "February", "March", "April", "May"];
@@ -335,7 +341,7 @@
         $("sheet-close").addEventListener("click", function () { sheetOpen(false); });
         var playBtn = $("play"), monthEl = $("month");
         // sky (sun, moon, stars) speed, independent of the timeline: days of sky time per real second; 0 = live clock, -1 = paused
-        var SKY = [["Live", 0, "Live, the current time"], ["24 min/d", 1 / 1440, "24 minutes per day"], ["1 min/d", 1 / 60, "1 minute per day"], ["10 s/d", 1 / 10, "10 seconds per day"], ["Paused", -1, "Paused"]];
+        var SKY = [["Live", 0, "Live, the current time"], ["24 min/d", 1 / 1440, "24 minutes per day"], ["1 min/d", 1 / 60, "1 minute per day"], ["10 s/d", 1 / 10, "10 seconds per day"], ["1 s/d", 1, "1 second per day"], ["1 s/wk", 7, "1 second per week"], ["Paused", -1, "Paused"]]; // faster speeds run the date on: seasons, gates and Moon phases change
         var skyI = 0, skyLast = 0, skyEl = $("sky-spd");
         function setSky(i) {
           skyI = i; if (SKY[i][1] >= 0) skyLast = i;
@@ -415,6 +421,14 @@
         // floating origin: all world content lives in `world`, drawn at -anchor; JS math stays in absolute (double) coords
         // camera.position / controls.target are anchor-relative between frames, absolute while frame() runs its logic (camAbs)
         var world = new THREE.Group(), ANC0 = { x: 0, z: 0 }, camAbs = false;
+        // PLUG-IN STATE for separate modules (sky.js, enoch_features.js, surface.js ... loaded later by script tag):
+        // window.ENOCH_STATE holds the live model; ENOCH_ON(event, fn) subscribes: "frame" (every drawn frame, {dt}), "time"
+        // (the date changed), "toggle" ({key, on}), "season" (paused true/false), "preset" (name), "select" ({lat, lon}).
+        // Positions are absolute disc coords (scene units, R = 10 = 20,015 km); the render scene is anchor-relative: render =
+        // absolute - ENOCH_STATE.anchor. Modules add objects to ENOCH_STATE.world (it carries the anchor offset).
+        var ENL = {}, ENS = window.ENOCH_STATE = { dayT: 0, get date() { return new Date((this.dayT + 10957.5) * 86400000); }, sunPos: [0, 0, 0], moonPos: [0, 0, 0], sunAltAz: [0, 0], moonAltAz: [0, 0], sky: null, camera: null, scene: null, world: world, anchor: ANC0, toggles: null, model: window.EM, R: 10, version: 2 };
+        window.ENOCH_ON = function (ev, fn) { (ENL[ev] = ENL[ev] || []).push(fn); return function () { ENL[ev] = (ENL[ev] || []).filter(function (f) { return f !== fn; }); }; };
+        window.ENOCH_EMIT = function (ev, d) { var L = ENL[ev]; if (!L) return; for (var i = 0; i < L.length; i++) { try { L[i](d, ENS); } catch (e) { if (window.console) console.warn("ENOCH_ON " + ev, e); } } };
         scene.add(world);
         // render loop wake-up: any input or async load restarts a paused loop
         var lastAct = 0, running = false, frameFn = null;
@@ -427,6 +441,7 @@
         addEventListener("pointermove", function (e) { if (e.buttons || e.pointerType === "touch") kick(); }, { capture: true, passive: true });
         document.addEventListener("visibilitychange", kick);
         var camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.000001, 2000);
+        ENS.camera = camera; ENS.scene = scene; ENS.toggles = show;
         // Google Earth style controls (handlers below): the camera looks at `target`
         var controls = { target: new THREE.Vector3(), minDistance: 0.00015, maxDistance: 120, update: function () { camera.lookAt(this.target); }, addEventListener: function () {} };
         var ANI = renderer.capabilities.getMaxAnisotropy();
@@ -542,22 +557,23 @@
           t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = ANI; t.needsUpdate = true;
           return t;
         }
-        var WU = { uWave: { value: waveTex() }, uWO: { value: new THREE.Vector2() }, uTime: { value: 0 }, uSunV: { value: new THREE.Vector3() }, uSunW: { value: new THREE.Vector3() }, uSunOn: { value: 1 }, uSky: { value: new THREE.Color(0.32, 0.47, 0.68) }, uNF: { value: 0 }, uHz: { value: 1 }, uHzK: { value: 0 }, uNL: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uNLk: { value: 1 }, uNLA: { value: new THREE.Vector2() }, uMoonW: { value: new THREE.Vector3() }, uMoonP: { value: 0 } };
+        var WU = { uWave: { value: waveTex() }, uWO: { value: new THREE.Vector2() }, uTime: { value: 0 }, uSunV: { value: new THREE.Vector3() }, uSunW: { value: new THREE.Vector3() }, uSunOn: { value: 1 }, uSky: { value: new THREE.Color(0.32, 0.47, 0.68) }, uNF: { value: 0 }, uHz: { value: 1 }, uHzK: { value: 0 }, uNL: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uNLk: { value: 1 }, uNLA: { value: new THREE.Vector2() }, uMoonW: { value: new THREE.Vector3() }, uMoonP: { value: 0 }, uSubP: { value: new THREE.Vector3(0, 1, 0) }, uMoonS: { value: new THREE.Vector3(0, 1, 0) }, uDayK: { value: 1 } };
+        WU.uAnE = WU.uNLA; // absolute disc x,z = render pos + anchor (sky model)
         WU.uNL.value.needsUpdate = true;
         var WVP = "varying vec3 vWP;\n", WVM = "\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;";
-        var WFP = "uniform sampler2D uWave; uniform vec2 uWO; uniform float uTime, uSunOn, uNF, uHz, uHzK, uNLk, uMoonP; uniform vec2 uNLA; uniform sampler2D uNL; uniform vec3 uSunV, uSunW, uSky, uMoonW; varying vec3 vWP; float wat = 0.0, foam = 0.0;\nfloat sunElD(float d) { return max(-34.0, (1.0 - pow(d / 3.75, 4.0)) * 90.0); }\nfloat wmask(vec3 c) { c = sqrt(max(c, 0.0)); return smoothstep(0.03, 0.09, c.b - max(c.r, c.g)) * (1.0 - smoothstep(0.45, 0.6, dot(c, vec3(0.333)))); }\n";
+        var WFP = "uniform sampler2D uWave; uniform vec2 uWO; uniform float uTime, uSunOn, uNF, uHz, uHzK, uNLk, uMoonP; uniform vec2 uNLA; uniform sampler2D uNL; uniform vec3 uSunV, uSunW, uSky, uMoonW; varying vec3 vWP; float wat = 0.0, foam = 0.0;\n" + EM.GLSL + "float wmask(vec3 c) { c = sqrt(max(c, 0.0)); return smoothstep(0.03, 0.09, c.b - max(c.r, c.g)) * (1.0 - smoothstep(0.45, 0.6, dot(c, vec3(0.333)))); }\n";
         // TRUE NIGHT. Sun elevation at the fragment from its distance to the sun's subpoint (the same model as the sky: 90 deg at the
         // subpoint, 0 deg at 3.75 units). Daylight fades through civil (0 to -6), nautical (-6 to -12) and astronomical (-12 to -18)
         // twilight; below that the ground is moonlit dark blue (#0b1530), never pitch black: the imagery is desaturated to a faint
         // blue-grey relief, a little brighter under a high full moon (uMoonW/uMoonP) and below 2 km (uNF) so the ground stays readable.
         // Night lights (GHSL built-up, European Commission JRC; r = sqrt(intensity), g unused) are added
         // on top as emission, switching on through dusk.
-        var NIGHT = "\nfloat sEl = sunElD(distance(vWP.xz, uSunW.xz)); float dayL = mix(1.0, pow(smoothstep(-18.0, 8.0, sEl), 2.6), uSunOn); float nightK = 1.0 - dayL;" +
-          "\nfloat mUp = uMoonP * (1.0 - smoothstep(3.3, 3.9, distance(vWP.xz, uMoonW.xz)));" +
+        var NIGHT = "\nfloat sEl = sunElP(vWP.xz); float dayL = mix(1.0, pow(smoothstep(-18.0, 8.0, sEl), 2.6), uSunOn); float nightK = 1.0 - dayL;" +
+          "\nfloat mUp = uMoonP * smoothstep(-2.0, 10.0, elS(vWP.xz, uMoonS));" +
           "\nfloat nLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); vec3 nAlb = mix(vec3(nLum), diffuseColor.rgb, 0.12);" +
           "\nvec3 nCol = vec3(0.0033, 0.0075, 0.0296) * (1.0 + 0.6 * mUp) + nAlb * (vec3(0.035, 0.05, 0.095) * (1.0 + 1.3 * mUp) + vec3(0.05, 0.065, 0.11) * uNF);" +
           "\nvec3 twC = mix(vec3(1.0), vec3(0.55, 0.62, 0.95), smoothstep(2.0, -8.0, sEl) * (1.0 - smoothstep(-14.0, -18.0, sEl)));" + // blue hour tint on what daylight is left
-          "\noutgoingLight = mix(nCol, outgoingLight * twC, dayL);" +
+          "\noutgoingLight = mix(nCol, outgoingLight * twC * (0.62 + 0.38 * smoothstep(2.0, 55.0, sEl)), dayL);" +
           "\nvec4 nl = texture2D(uNL, (vWP.xz + uNLA) / 20.0 + 0.5); float nI = nl.r * nl.r; float nlE = 1.0;" +
           "\nfloat lOn = uSunOn * (1.0 - smoothstep(-7.0, 1.0, sEl));" +
           "\nfloat nSt = mix(1.0, (0.25 + 1.5 * smoothstep(0.12, 0.42, nLum)) * nI, uNF);" + // close up the ~1 km glow follows the bright paved ground (streets, roofs) of the imagery instead of a flat wash
@@ -976,10 +992,32 @@
             " gl_FragColor = vec4(c, uK); }"
         }));
         skyBox.renderOrder = -50; skyBox.frustumCulled = false; scene.add(skyBox);
+        // ground views: the Sun and Moon drawn in the sky where the model puts them for this viewer (height above the horizon from
+        // the daylight model, direction towards the point beneath each body), so both rise, cross and set with the date; the
+        // bodies themselves (over their points on the disc, inside the firmament) are shown from altitude, the side and above
+        var sunSky = null;
+        function skyDir(cp, bx, bz, el, o) { var dx = bx - cp.x, dz = bz - cp.z, d = Math.hypot(dx, dz) || 1e-9, c = Math.cos(el * DEG); return o.set(dx / d * c, Math.sin(el * DEG), dz / d * c); }
+        function skyBodies(cp, k) {
+          if (!sunSky) { sunSky = new THREE.Mesh(sun.geometry, sun.material); sunSky.renderOrder = -39; sunSky.frustumCulled = false; sunSky.visible = false; scene.add(sunSky); }
+          var on = k > 0.02, sk = SKN || skyAt(dayT);
+          var se = EM.elXZ(cp.x, cp.z, sk.sd, sk.sl), me = EM.elXZ(cp.x, cp.z, sk.md, sk.ml, 1);
+          skyDir(cp, sun.position.x, sun.position.z, se, sunSkyDir); skyDir(cp, moon.position.x, moon.position.z, me, moonSkyDir);
+          ENS.sunAltAz = [se, Math.atan2(sun.position.x - cp.x, sun.position.z - cp.z)]; ENS.moonAltAz = [me, Math.atan2(moon.position.x - cp.x, moon.position.z - cp.z)];
+          var D = Math.max(camera.near * 50, Math.min(camera.far * 0.3, 0.5));
+          sunSky.visible = on && se > -1.5; moonSky.visible = on && me > -1.5;
+          if (sunSky.visible) { sunSky.position.copy(camera.position).addScaledVector(sunSkyDir, D); sunSky.quaternion.copy(camera.quaternion); sunSky.scale.setScalar(D * Math.tan(0.3 * DEG) / 0.42 * 1.6); }
+          if (moonSky.visible) {
+            moonSky.position.copy(camera.position).addScaledVector(moonSkyDir, D); moonSky.scale.setScalar(D * Math.tan(0.3 * DEG) / 0.3 * 1.6); moonSky.updateMatrixWorld();
+            moonSkyU.uA.value = 1 - 0.55 * smooth(-4, 10, se) * k; // paler by day
+            mlC.copy(sunSkyDir).transformDirection(camera.matrixWorldInverse); moonLight(moonSky, moonSkyU, sk.ph, mlC);
+          }
+          if (k > 0.5) { sun.visible = false; moon.visible = false; } else moon.visible = true;
+        }
+        var mlC = new THREE.Vector3();
         function skyUpdate(cp, akm) { // per frame: sun direction for this viewer and the fade into the firmament view
           var rr0 = Math.hypot(cp.x, cp.z), k = show.sky === false ? 0 : (cp.y > 0 && rr0 < R ? 1 - smooth(15, 400, akm) : 0);
-          SKYU.uK.value = k; skyBox.visible = k > 0.002; if (!skyBox.visible) { starU.uDim.value = 0; return; }
-          var dx = sun.position.x - cp.x, dz = sun.position.z - cp.z, d = Math.hypot(dx, dz) || 1e-9, q4 = Math.pow(d / 3.75, 4), el = Math.max(-0.6, (1 - q4) * Math.PI / 2); // 0 deg at the 3.75-unit night edge (terrain and lamps), high sun inside the lit disc
+          SKYU.uK.value = k; skyBox.visible = k > 0.002; skyBodies(cp, k); if (!skyBox.visible) { starU.uDim.value = 0; return; }
+          var dx = sun.position.x - cp.x, dz = sun.position.z - cp.z, d = Math.hypot(dx, dz) || 1e-9, el = Math.max(-0.6, sunElAt(cp.x, cp.z) * DEG); // 0 deg at the 3.75-unit night edge (terrain and lamps), high sun inside the lit disc
           SKYU.uSun.value.set(dx / d * Math.cos(el), Math.sin(el), dz / d * Math.cos(el));
           skyBox.position.copy(camera.position); skyBox.scale.setScalar(Math.max(camera.near * 4, Math.min(camera.far * 0.5, 1)));
           starU.uDim.value = k * smooth(-0.15, 0.08, Math.sin(el)); // stars fade out as the day sky brightens
@@ -1066,11 +1104,11 @@
         var sunLight = new THREE.PointLight(0xfff2d8, 1.1, 18, 1.5);
         world.add(sunLight);
         // the moon: procedural maria, craters and fine mottling, lit by its phase with a faint earthshine
-        var moonU = { uL: { value: new THREE.Vector3(0, 0, 1) } };
+        var moonU = { uL: { value: new THREE.Vector3(0, 0, 1) }, uA: { value: 1 } };
         var moon = new THREE.Mesh(new THREE.SphereGeometry(0.3, 48, 24), new THREE.ShaderMaterial({
           uniforms: moonU,
           vertexShader: LOGV + "varying vec3 vO; varying vec3 vN; void main(){ vO = position / 0.3; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}",
-          fragmentShader: LOGF + "uniform vec3 uL; varying vec3 vO; varying vec3 vN;\n" +
+          fragmentShader: LOGF + "uniform vec3 uL; uniform float uA; varying vec3 vO; varying vec3 vN;\n" +
             "float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\n" +
             "float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }\n" +
             "float fbm(vec3 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ s += a * vn(p); p = p * 2.07 + 3.1; a *= 0.5; } return s; }\n" +
@@ -1079,12 +1117,28 @@
             "vec3 p = normalize(vO); float mar = smoothstep(0.47, 0.6, fbm(p * 1.7 + 4.0)); float alb = 0.62 * mix(1.0, 0.58, mar) * (0.82 + 0.36 * fbm(p * 9.0));" +
             " float cr = crat(p * 5.0) * 0.6 + crat(p * 11.0 + 2.0) * 0.4; alb *= 1.0 + 0.22 * cr;" +
             " float l = dot(normalize(vN), normalize(uL)); float lit = smoothstep(-0.04, 0.3, l) * max(l, 0.0) * 1.25 + smoothstep(-0.04, 0.12, l) * 0.12;" +
-            " vec3 c = vec3(alb) * vec3(1.0, 0.98, 0.95) * (lit + 0.035); gl_FragColor = vec4(c, 1.0); }"
+            " float rim = pow(1.0 - max(dot(normalize(vN), vec3(0.0, 0.0, 1.0)), 0.0), 3.0);" +
+            " vec3 c = vec3(alb) * vec3(1.0, 0.98, 0.95) * (lit + 0.07) + vec3(0.05, 0.06, 0.08) * rim; gl_FragColor = vec4(c, uA); }"
         }));
         var moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(200, 215, 240), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.18 }));
         moonGlow.scale.set(1.3, 1.3, 1); moonGlow.renderOrder = 6;
         moon.add(moonGlow);
         sky.add(moon);
+        // Moon phase lighting (view space): the lit limb faces the Sun's direction on screen and the lit share seen by the
+        // viewer is the date's illuminated fraction (phase angle = pi - elongation), from above, from the side and from the ground
+        var mlA = new THREE.Vector3(), mlB = new THREE.Vector3(), mlV = new THREE.Vector3();
+        function moonLight(m, U, ph, sunDir) {
+          mlA.setFromMatrixPosition(m.matrixWorld).applyMatrix4(camera.matrixWorldInverse); // moon in view space
+          mlV.copy(mlA).negate().normalize(); // towards the viewer
+          if (sunDir) mlB.copy(sunDir); else mlB.setFromMatrixPosition(sun.matrixWorld).applyMatrix4(camera.matrixWorldInverse).sub(mlA);
+          mlB.addScaledVector(mlV, -mlB.dot(mlV)); if (mlB.lengthSq() < 1e-12) mlB.set(1, 0, 0); mlB.normalize();
+          var i = Math.PI - ph; U.uL.value.copy(mlV).multiplyScalar(Math.cos(i)).addScaledVector(mlB, Math.sin(i)).normalize();
+        }
+        // the Moon in the ground sky: same body and phase, drawn where the model puts it (rises and sets with the date)
+        var moonSkyU = { uL: { value: new THREE.Vector3(0, 0, 1) }, uA: { value: 1 } };
+        var moonSky = new THREE.Mesh(moon.geometry, moon.material.clone()); moonSky.material.uniforms = moonSkyU; moonSky.material.transparent = true; moonSky.material.depthWrite = false;
+        moonSky.renderOrder = -40; moonSky.frustumCulled = false; moonSky.visible = false; scene.add(moonSky);
+        var sunSkyDir = new THREE.Vector3(), moonSkyDir = new THREE.Vector3();
 
         // Hades / Sheol beneath the disc (1 Enoch 22, Luke 16, 2 Peter 2:4, Isaiah 14:15)
         function rocky(geo, amp, fn) {
@@ -1457,9 +1511,11 @@
         AC_TRL.geometry.setAttribute("aS", new THREE.BufferAttribute(new Float32Array(AC.near * 70 + AC.cap * 3), 1)); AC_TRL.geometry.setAttribute("aA", new THREE.BufferAttribute(new Float32Array(AC.near * 70 + AC.cap * 3), 1));
         var acV = new THREE.Vector3(), acTmp = {}, acNear = [];
         function acSunCol(x, z, o) { // white by day, warm near the terminator, dim grey at night
-          var d = Math.hypot(x - sun.position.x, z - sun.position.z), k = smooth(3.0, 3.7, d), n = smooth(3.7, 4.1, d);
+          var e = sunElAt(x, z), k = smooth(25, 2, e), n = smooth(2, -10, e);
           o[0] = 1 - 0.05 * k - 0.65 * n; o[1] = 0.97 - 0.3 * k - 0.45 * n; o[2] = 0.95 - 0.55 * k - 0.25 * n; return o; }
         function aircraft(cp, akm, t) {
+          // dots stay pin-point from far away (thousands of aircraft must not merge into blobs over the oceans), a little larger close in
+          var acK = 1 - smooth(400, 6000, akm); AC_DOT.material.size = (MOB ? 0.9 : 1.1) + (MOB ? 2.2 : 1.9) * acK; AC_DOT.material.opacity = 0.35 + 0.65 * acK;
           if (AC.tFix != null) t = AC.tFix;
           var on = show.planes !== false;
           [AC_DOT, AC_NAV, AC_TRL].forEach(function (o) { o.visible = on; }); if (!on) { AC.F = null; acNear.length = 0; return false; }
@@ -1473,7 +1529,7 @@
           for (var i = 0; i < F.length; i++) {
             var f = F[i], p = acPos(f, t, f); if (!p.on) continue;
             var rx = f.x - ox, rz = f.z - oz, ry = f.alt * M;
-            acSunCol(f.x, f.z, sc); var lit = Math.hypot(f.x - sun.position.x, f.z - sun.position.z) < 3.75;
+            acSunCol(f.x, f.z, sc); var lit = sunElAt(f.x, f.z) > -2;
             dp[nd * 3] = rx; dp[nd * 3 + 1] = ry; dp[nd * 3 + 2] = rz; var b = lit ? dotK : dotK * 0.8;
             dc[nd * 3] = lit ? 1 : 1; dc[nd * 3 + 1] = lit ? 1 : 0.35; dc[nd * 3 + 2] = lit ? 0.98 : 0.3; /* day: white, night: red beacon */ nd++; // night: red beacon dots
             if (far && f.alt > 7500 && (f.con || (sprayOn && f.spr)) && nt < AC_TRL.geometry.attributes.position.count - 3) { // faint contrail at disc scale
@@ -1487,7 +1543,7 @@
             var f2 = cand[j][1], rx2 = f2.x - ox, rz2 = f2.z - oz, ry2 = f2.alt * M;
             nm++; acNear.push(f2);
             var sx = Math.sin(f2.hd), sz = Math.cos(f2.hd), wx = sz, wz = -sx; // wing axis (right = starboard)
-            if (Math.hypot(f2.x - sun.position.x, f2.z - sun.position.z) > 3.6 && nn < AC.near * 3 - 3) { // nav lights where it is night for that aircraft
+            if (sunElAt(f2.x, f2.z) < 0 && nn < AC.near * 3 - 3) { // nav lights where it is night for that aircraft
               [[-17, 1, 0.1, 0.1], [17, 0.1, 1, 0.3], [0, blink ? 1 : 0, blink ? 1 : 0, blink ? 1 : 0]].forEach(function (L, li) { var off = li === 2 ? -20 : 0;
                 np[nn * 3] = rx2 + (wx * L[0] + sx * off) * M; np[nn * 3 + 1] = ry2 + (li === 2 ? 8 : 0) * M; np[nn * 3 + 2] = rz2 + (wz * L[0] + sz * off) * M; nc[nn * 3] = L[1]; nc[nn * 3 + 1] = L[2]; nc[nn * 3 + 2] = L[3]; nn++; });
             }
@@ -1547,7 +1603,7 @@
           }
           return { v: out, ext: ext };
         }
-        var VG = { tiles: new Map(), Q: [], busy: 0, t: 0, cap: MOB ? 7000 : 24000, S: 512, U: { uT: { value: 0 }, uSunW: WU.uSunW, uSunOn: WU.uSunOn, uA: { value: 1 }, uLod: { value: 1 }, uMap: { value: null } } };
+        var VG = { tiles: new Map(), Q: [], busy: 0, t: 0, cap: MOB ? 7000 : 24000, S: 512, U: { uT: { value: 0 }, uSunW: WU.uSunW, uSunOn: WU.uSunOn, uAnE: WU.uAnE, uSubP: WU.uSubP, uMoonS: WU.uMoonS, uDayK: WU.uDayK, uA: { value: 1 }, uLod: { value: 1 }, uMap: { value: null } } };
         new THREE.TextureLoader().load("veg_atlas.webp", function (tx) { tx.encoding = THREE.sRGBEncoding; tx.anisotropy = 4; VG.U.uMap.value = tx; kick(); });
         VG.mat = new THREE.ShaderMaterial({ uniforms: VG.U, side: THREE.DoubleSide, transparent: false, alphaToCoverage: false,
           vertexShader: "#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec3 aP; attribute vec2 aK; uniform float uT, uLod; varying vec2 vU; varying float vK, vSh; varying vec3 vW;\n" +
@@ -1556,9 +1612,9 @@
             " float sw = sin(uT * 1.7 + aK.y * 40.0 + base.x * 3e4) * 0.035 + sin(uT * 3.1 + aK.y * 17.0) * 0.012; vec3 p = base + rt * position.x * s + vec3(0.0, 1.0, 0.0) * position.y * s + rt * sw * s * position.y * position.y;\n" +
             " vU = vec2(position.x * (fract(aK.y * 91.0) > 0.5 ? 1.0 : -1.0) + 0.5, position.y); vK = floor(aK.y * 64.0 + 1e-3); vSh = position.y; vW = base;\n" +
             " gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);\n#include <logdepthbuf_vertex>\n}",
-          fragmentShader: "#include <logdepthbuf_pars_fragment>\nuniform sampler2D uMap; uniform vec3 uSunW; uniform float uSunOn, uA; varying vec2 vU; varying float vK, vSh; varying vec3 vW;\n" +
+          fragmentShader: "#include <logdepthbuf_pars_fragment>\nuniform sampler2D uMap; uniform vec3 uSunW; uniform float uSunOn, uA;" + EM.GLSL + "varying vec2 vU; varying float vK, vSh; varying vec3 vW;\n" +
             "void main(){\n#include <logdepthbuf_fragment>\n vec4 c = texture2D(uMap, vec2((vK + clamp(vU.x, 0.004, 0.996)) / 6.0, clamp(vU.y, 0.004, 0.996))); if (c.a < 0.45) discard;\n" +
-            " float nd = uSunOn > 0.5 ? smoothstep(3.6, 3.75, length(vW.xz - uSunW.xz)) : 0.0; vec3 col = c.rgb * (0.9 + 0.3 * vSh) * mix(vec3(1.0), vec3(0.06, 0.08, 0.13), nd);\n" +
+            " float nd = uSunOn > 0.5 ? 1.0 - smoothstep(-8.0, 4.0, sunElP(vW.xz)) : 0.0; vec3 col = c.rgb * (0.9 + 0.3 * vSh) * mix(vec3(1.0), vec3(0.06, 0.08, 0.13), nd);\n" +
             " gl_FragColor = vec4(col, 1.0);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}" });
         VG.geo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
         // trees: cell 0-3, size range metres; bushes: cell 4-5
@@ -1632,8 +1688,8 @@
           if (show.cine === false) return; renderer.getDrawingBufferSize(CINE.sz);
           if (!CINE.tex.value || CINE.tex.value.image.width !== CINE.sz.x || CINE.tex.value.image.height !== CINE.sz.y) { if (CINE.tex.value) CINE.tex.value.dispose(); CINE.tex.value = new THREE.FramebufferTexture(CINE.sz.x, CINE.sz.y, THREE.RGBAFormat); CINE.tex.value.minFilter = CINE.tex.value.magFilter = THREE.LinearFilter; }
           CINE.U.uRes.value.copy(CINE.sz); CINE.U.uT.value = (performance.now() / 1000) % 100; CINE.U.uLB.value = show.lbox ? 1 : 0;
-          var ab = { x: cp.x + ANC0.x, z: cp.z + ANC0.z }, d = WU.uSunOn.value > 0 ? Math.hypot(ab.x - sun.position.x, ab.z - sun.position.z) : 0, low = cp.y > 0 && akm < 400 ? 1 : 0.3;
-          CINE.U.uGold.value = smooth(3.2, 3.55, d) * (1 - smooth(3.6, 3.72, d)) * low; CINE.U.uBlue.value = smooth(3.62, 3.72, d) * (1 - smooth(3.8, 4.0, d)) * low;
+          var ab = { x: cp.x + ANC0.x, z: cp.z + ANC0.z }, ce = WU.uSunOn.value > 0 ? sunElAt(ab.x, ab.z) : 90, low = cp.y > 0 && akm < 400 ? 1 : 0.3;
+          CINE.U.uGold.value = smooth(42, 18, ce) * (1 - smooth(13, 3, ce)) * low; CINE.U.uBlue.value = smooth(12, 3, ce) * (1 - smooth(-5, -26, ce)) * low;
           CINE.sv.set(sun.position.x - ANC0.x, sun.position.y, sun.position.z - ANC0.z).project(camera);
           var on = sun.visible !== false && WU.uSunOn.value > 0 && CINE.sv.z < 1 && Math.abs(CINE.sv.x) < 1.1 && Math.abs(CINE.sv.y) < 1.1;
           CINE.U.uSun.value.set((CINE.sv.x + 1) / 2, (CINE.sv.y + 1) / 2, on ? 1 : 0);
@@ -1710,14 +1766,14 @@
           }
           return { b: out, ext: ext };
         }
-        var OB = { tiles: new Map(), Q: [], busy: 0, t: 0, U: { uSunW: WU.uSunW, uSunOn: WU.uSunOn, uGM: { value: 0 }, uEl: { value: 1 } } };
+        var OB = { tiles: new Map(), Q: [], busy: 0, t: 0, U: { uSunW: WU.uSunW, uSunOn: WU.uSunOn, uAnE: WU.uAnE, uSubP: WU.uSubP, uMoonS: WU.uMoonS, uDayK: WU.uDayK, uGM: { value: 0 }, uEl: { value: 1 } } };
         OB.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
         OB.mat.onBeforeCompile = function (sh) {
           Object.assign(sh.uniforms, OB.U);
           sh.vertexShader = "attribute vec4 aF; uniform float uGM; varying vec4 vF; varying vec3 vBW;\n" + sh.vertexShader
             .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y -= uGM * aF.y; vF = aF;")
             .replace("#include <project_vertex>", "#include <project_vertex>\nvBW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-          sh.fragmentShader = "uniform float uSunOn, uEl; uniform vec3 uSunW; varying vec4 vF; varying vec3 vBW; vec2 bCell; float bFar, bWin;\n" + sh.fragmentShader
+          sh.fragmentShader = "uniform float uSunOn, uEl; uniform vec3 uSunW;" + EM.GLSL + "varying vec4 vF; varying vec3 vBW; vec2 bCell; float bFar, bWin;\n" + sh.fragmentShader
             .replace("#include <color_fragment>", "#include <color_fragment>\n" +
               "bCell = vec2(vF.x / 3.4, vF.y / 3.15); bFar = clamp(max(fwidth(bCell.x), fwidth(bCell.y)) * 1.8 - 0.2, 0.0, 1.0); vec2 fc = fract(bCell);" +
               " float up = vF.z * step(1.0, bCell.y);" + // ground floor kept solid (shopfronts read as a darker band)
@@ -1726,7 +1782,7 @@
               " diffuseColor.rgb *= ao * (1.0 - 0.5 * bWin) * (1.0 - 0.12 * vF.z * (1.0 - bFar) * step(fc.y, 0.07)) * (1.0 - 0.25 * vF.z * (1.0 - step(1.0, bCell.y)));" +
               " diffuseColor.rgb *= 1.0 + 0.06 * (fract(sin(vF.w * 311.7 + floor(bCell.y) * 7.1) * 4375.5) - 0.5) * vF.z;") // floor-to-floor variation
             .replace("#include <output_fragment>",
-              "float bEl = max(-34.0, (1.0 - pow(distance(vBW.xz, uSunW.xz) / 3.75, 4.0)) * 90.0); float nk = uSunOn * (1.0 - pow(smoothstep(-18.0, 8.0, bEl), 2.6));" + // same sun-elevation night as the ground (TRUE NIGHT)
+              "float bEl = sunElP(vBW.xz); float nk = uSunOn * (1.0 - pow(smoothstep(-18.0, 8.0, bEl), 2.6));" + // same sun-elevation night as the ground (TRUE NIGHT)
               " outgoingLight = mix(outgoingLight, diffuseColor.rgb * vec3(0.03, 0.04, 0.075) + vec3(0.0033, 0.0075, 0.0296) * 0.5, nk);" +
               " float h1 = fract(sin(dot(floor(bCell) + vF.w * 91.0, vec2(12.9898, 78.233))) * 43758.5453);" +
               " vec3 wc = mix(vec3(1.0, 0.6, 0.28), vec3(1.0, 0.84, 0.6), fract(h1 * 7.0));" +
@@ -2855,6 +2911,9 @@
           var s = eq(ls, 0), m = eq(lm, bm), mo = new Date((n + 10957.5) * 86400000).getUTCMonth();
           return { sd: s[0], sl: s[1], md: m[0], ml: m[1], st: -gst * d2r, ph: ((lm - ls) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), mi: (mo + 7) % 12 };
         }
+        EM.skyAt = skyAt;
+        var SKN = null; // this frame's sky (skyAt(dayT))
+        function sunElAt(x, z) { var k = SKN || (SKN = skyAt(dayT)); return EM.elXZ(x, z, k.sd, k.sl); } // the Sun's height (deg) over the horizon at disc x,z (absolute)
         var clock = new THREE.Clock(), dayT = skyNow(), v = new THREE.Vector3(), hw, hh, lastMonth = -1, altEl = $("alt");
         // CLOCK HUD (below 3000 m): IANA time zone + abbreviation and civil time at the camera's ground point (Intl, live seconds,
         // following the sky clock: Live = now), plus local apparent solar time from the sun's subpoint longitude (includes the
@@ -2927,9 +2986,11 @@
         // Fine control: slide the finger up while dragging (speed / (1 + px above / 45)); snaps to whole hours and to now.
         var TS = { el: $("ts"), tr: $("ts-track"), th: $("ts-thumb"), nm: $("ts-nowm"), band: $("ts-band"), tEl: $("ts-t"), dEl: $("ts-d"), sEl: $("ts-s"), drag: false, held: false, idle: 0, idleAt: 0, ret: null, p: -1, np: -1, txt: "", st: "", dt: "", bandK: "", bandT: 0, snap: null, mc: 0, lx: 0, pid: null, noHook: false, tc: "" };
         var TS_IDLE = 4000, TS_RET = 1800, TS_DF = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
-        function tsT(m) { var d = new Date(); d.setHours(0, 0, 0, 0); var mi = Math.floor(m); d.setMinutes(mi); return (d.getTime() + (m - mi) * 60000) / 86400000 - 10957.5; } // minutes after local midnight today -> days since J2000 (DST-safe)
+        function tsBase() { if (!TS.base) { TS.base = new Date(); TS.base.setHours(0, 0, 0, 0); } return TS.base; }
+        function tsRebase() { var d = new Date((dayT + 10957.5) * 86400000); d.setHours(0, 0, 0, 0); if (!TS.base || d.getTime() !== TS.base.getTime()) { TS.base = d; TS.bandK = ""; ENOCH_EMIT("time", d); } }
+        function tsT(m) { var d = new Date(tsBase().getTime()); var mi = Math.floor(m); d.setMinutes(mi); return (d.getTime() + (m - mi) * 60000) / 86400000 - 10957.5; } // minutes after local midnight today -> days since J2000 (DST-safe)
         function tsMin(t) { // days since J2000 -> minutes after local midnight today (beyond 0..1440 on other days)
-          var d = new Date((t + 10957.5) * 86400000), n = new Date();
+          var d = new Date((t + 10957.5) * 86400000), n = tsBase();
           var dd = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000);
           return dd * 1440 + d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60 + d.getMilliseconds() / 60000;
         }
@@ -2937,7 +2998,7 @@
         function tsLive() { return SKY[skyI][1] === 0 && !TS.held && !TS.drag && !TS.ret; }
         function tsSet(m) { dayT = tsT(Math.max(0, Math.min(1439.999, m))); kick(); }
         function tsFmt(m) { m = tsWrap(m); var h = Math.floor(m / 60), mi = Math.floor(m % 60); return (h < 10 ? "0" : "") + h + ":" + (mi < 10 ? "0" : "") + mi; }
-        function tsEl(t, x, z) { var k = skyAt(t), rad = (90 - k.sd) / 180 * R, d = Math.hypot(rad * Math.sin(k.sl) - x, rad * Math.cos(k.sl) - z); return Math.max(-34, (1 - Math.pow(d / 3.75, 4)) * 90); } // the sky's own elevation model
+        function tsEl(t, x, z) { var k = skyAt(t); return EM.elXZ(x, z, k.sd, k.sl); } // the sky's own elevation model
         var TS_C = [[-18, [9, 17, 40]], [-12, [16, 28, 70]], [-6, [44, 54, 118]], [-2, [150, 92, 128]], [1, [236, 134, 84]], [6, [246, 196, 122]], [14, [128, 184, 234]], [40, [92, 156, 224]]];
         function tsCol(e) { // night blue, astronomical / nautical / civil twilight, golden hour, day
           if (e <= TS_C[0][0]) return TS_C[0][1].join(",");
@@ -2952,19 +3013,19 @@
         }
         function tsBand(force) {
           var t = performance.now(); if (!force && t - TS.bandT < 500) return; TS.bandT = t;
-          var r = tsRef(), k = Math.round(r[0] * 100) + "," + Math.round(r[1] * 100) + "," + new Date().toDateString(); if (k === TS.bandK) return; TS.bandK = k;
+          var r = tsRef(), k = Math.round(r[0] * 100) + "," + Math.round(r[1] * 100) + "," + tsBase().toDateString() + "," + EM.dayKm; if (k === TS.bandK) return; TS.bandK = k;
           var st = []; for (var i = 0; i <= 48; i++) st.push("rgb(" + tsCol(tsEl(tsT(i * 30), r[0], r[1])) + ") " + (i / 48 * 100).toFixed(2) + "%");
           TS.band.style.background = "linear-gradient(90deg," + st.join(",") + ")";
           TS.ref = r;
         }
         function tsUI() {
-          var m = tsMin(dayT), mw = tsWrap(m), nm = tsWrap(tsMin(skyNow() + dbgDT)), live = tsLive(), pct = mw / 1440 * 100, npct = nm / 1440 * 100;
+          var m = tsMin(dayT), mw = tsWrap(m), nm = tsMin(skyNow() + dbgDT), live = tsLive(), pct = mw / 1440 * 100, npct = nm / 1440 * 100;
           if (Math.abs(pct - TS.p) > 0.005) { TS.p = pct; TS.th.style.left = pct.toFixed(3) + "%"; TS.tr.setAttribute("aria-valuenow", Math.floor(mw)); TS.tr.setAttribute("aria-valuetext", tsFmt(mw)); }
-          if (Math.abs(npct - TS.np) > 0.005) { TS.np = npct; TS.nm.style.left = npct.toFixed(3) + "%"; }
+          if (Math.abs(npct - TS.np) > 0.005) { TS.np = npct; TS.nm.style.left = Math.max(0, Math.min(100, npct)).toFixed(3) + "%"; TS.nm.style.display = npct < 0 || npct > 100 ? "none" : ""; } // the now marker only on today
           var t = tsFmt(mw); if (t !== TS.txt) { TS.txt = t; TS.tEl.textContent = t; if (live) kick(); } // Live: the sky moves on every new minute even while the view rests
-          var ds = TS_DF.format(new Date((dayT + 10957.5) * 86400000)); if (ds !== TS.dt) { TS.dt = ds; TS.dEl.textContent = ds; }
+          var ds = TS_DF.format(new Date((dayT + 10957.5) * 86400000)) + " · Gate " + EM.gate((SKN || skyAt(dayT)).sd); if (ds !== TS.dt) { TS.dt = ds; TS.dEl.textContent = ds; }
           var left = Math.max(0, Math.ceil((TS.idleAt - performance.now()) / 1000));
-          var sx = live ? "Live" : TS.ret ? "Returning to now" : TS.drag ? "Scrubbing" : TS.held ? "Back to now in " + left + " s" : SKY[skyI][1] < 0 ? "Paused" : "Playing " + SKY[skyI][0];
+          var sx = (live ? "Live" : TS.ret ? "Returning to live" : TS.drag ? "Scrubbing" : TS.held ? "Set time" : SKY[skyI][1] < 0 ? "Paused" : "Playing " + SKY[skyI][0]) + (TS.season ? " · season paused" : "");
           if (sx !== TS.st) { TS.st = sx; TS.sEl.textContent = sx; }
           TS.el.classList.toggle("is-off", !live);
           tsBand(false);
@@ -2973,13 +3034,13 @@
         }
         function tsReturn() { // turn the sky back to now along the shortest way round the clock, then Live
           clearTimeout(TS.idle); TS.held = false; TS.drag = false;
-          var nowT = skyNow() + dbgDT, d = nowT - dayT, ds = (((d % 1) + 1.5) % 1) - 0.5;
+          var nowT = skyNow() + dbgDT, d = nowT - dayT, ds = d; // straight back to the live date and time
           if (SKY[skyI][1] !== 0) { TS.noHook = true; setSky(0); TS.noHook = false; }
           if (Math.abs(d) < 2 / 86400) { TS.ret = null; tsUI(); return; }
           TS.ret = { a: dayT, w: ds - d, s: performance.now(), dur: TS_RET }; // w: whole days the short way skips; the moon and stars take it up so they land exactly on now
           kick(); tsUI();
         }
-        function tsHold() { clearTimeout(TS.idle); TS.idleAt = performance.now() + TS_IDLE; TS.idle = setTimeout(tsReturn, TS_IDLE); }
+        function tsHold() { clearTimeout(TS.idle); } // no auto-return: a set time stays until "Return to live"
         window.onSky = function (i) { // the sky speed chip / Play in the menu
           if (TS.noHook) return;
           clearTimeout(TS.idle); TS.held = false; TS.ret = null;
@@ -3019,8 +3080,35 @@
           clearTimeout(TS.idle); TS.ret = null; if (SKY[skyI][1] === 0) TS.held = true;
           tsSet(m); if (TS.held) tsHold(); tsUI();
         });
-        $("ts-now").addEventListener("click", tsReturn);
+        $("ts-now").addEventListener("click", function () { TS.season = false; seaBtn(); tsReturn(); });
+        function seaBtn() { var b = $("ts-sea"); b.classList.toggle("is-on", !!TS.season); b.setAttribute("aria-pressed", !!TS.season); b.textContent = TS.season ? "Season \u275a\u275a" : "Season"; }
+        $("ts-sea").addEventListener("click", function () { TS.season = !TS.season; seaBtn(); tsUI(); if (window.ENOCH_EMIT) ENOCH_EMIT("season", TS.season); });
+        (function () { // tap the date: pick another day (the time of day is kept)
+          var di = $("ts-date"), dl = $("ts-d");
+          function open() { var b = tsBase(); di.value = b.getFullYear() + "-" + String(b.getMonth() + 1).padStart(2, "0") + "-" + String(b.getDate()).padStart(2, "0"); try { di.showPicker(); } catch (e) { di.focus(); di.click(); } }
+          dl.addEventListener("click", open); dl.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+          di.addEventListener("change", function () { if (!di.value) return; var p = di.value.split("-"), m = tsWrap(tsMin(dayT)); setDay(new Date(+p[0], +p[1] - 1, +p[2]), m); });
+        })();
+        function setDay(d, m) { // jump the sky to a local date + minutes after midnight, held there (no auto-return)
+          clearTimeout(TS.idle); TS.ret = null; if (SKY[skyI][1] === 0) TS.held = true;
+          d = new Date(d.getTime()); d.setHours(0, 0, 0, 0); TS.base = d; TS.bandK = ""; dayT = tsT(m); kick(); tsUI();
+        }
         setInterval(tsUI, 250);
+        // test hooks: date/time, model values
+        window.harkDbg.setDate = function (y, mo, d, h, mi) { setDay(new Date(y, mo - 1, d), (h || 0) * 60 + (mi || 0)); SKN = skyAt(dayT); return harkDbg.model(); };
+        window.harkDbg.setUTC = function (iso) { clearTimeout(TS.idle); TS.ret = null; if (SKY[skyI][1] === 0) TS.held = true; dayT = Date.parse(iso) / 86400000 - 10957.5; tsRebase(); SKN = skyAt(dayT); kick(); return harkDbg.model(); };
+        window.harkDbg.speed = function (i) { setSky(i); return SKY[skyI][0]; };
+        window.harkDbg.season = function (on) { TS.season = !!on; seaBtn(); return TS.season; };
+        window.harkDbg.live = function () { TS.season = false; seaBtn(); tsReturn(); };
+        window.harkDbg.model = function (la, lo, tzMin) { // values the readout shows, for a place (default: the view centre)
+          var k = SKN || skyAt(dayT), x, z;
+          if (la == null) { var r = tsRef(); x = r[0]; z = r[1]; var L = toLL(x, z); la = L[0]; lo = L[1]; } else { var q = ll(la, lo); x = q[0]; z = q[1]; }
+          var off = tzMin == null ? -new Date((dayT + 10957.5) * 86400000).getTimezoneOffset() : tzMin;
+          var dd = new Date((dayT + 10957.5) * 86400000 + off * 60000), t0 = (Date.UTC(dd.getUTCFullYear(), dd.getUTCMonth(), dd.getUTCDate()) - off * 60000) / 86400000 - 10957.5;
+          var day = EM.day(la, lo, t0);
+          return { ms: Math.round((dayT + 10957.5) * 86400000), la: la, lo: lo, sunEl: EM.elLL(la, lo, k.sd, k.sl), moonEl: EM.elLL(la, lo, k.md, k.ml, 1), dec: k.sd, gate: EM.gate(k.sd), circ: EM.circ(k.sd), sunR_km: (90 - k.sd) / 180 * 20015, rise: day.rise, set: day.set, len: day.len, polar: day.polar, moonPct: EM.illum(k.ph) * 100, phase: EM.phaseName(k.ph), dayKm: EM.dayKm, live: tsLive(), season: !!TS.season, base: tsBase().toDateString() };
+        };
+        window.harkDbg.elAt = function (x, z) { return sunElAt(x, z); };
         window.harkDbg.ts = function () { return { live: tsLive(), held: TS.held, drag: TS.drag, ret: !!TS.ret, min: tsMin(dayT), now: tsMin(skyNow() + dbgDT), txt: TS.txt, st: TS.st, sky: SKY[skyI][0] }; };
         var right = new THREE.Vector3(), fwd = new THREE.Vector3(), mvd = new THREE.Vector3();
         function resize() {
@@ -3220,9 +3308,11 @@
             if (ru >= 1) { TS.ret = null; dayT = rN; skM = null; }
           } else if (TS.held || TS.drag) { /* the scrubber holds the sky */ }
           else if (SKY[skyI][1] === 0) dayT = skyNow() + dbgDT;
-          else if (SKY[skyI][1] > 0) { dayT += dt * SKY[skyI][1]; var pm = tsMin(dayT); if (pm >= 1440 || pm < 0) dayT = tsT(tsWrap(pm)); }
+          else if (SKY[skyI][1] > 0) { dayT += dt * SKY[skyI][1]; var pm = tsMin(dayT); if ((pm >= 1440 || pm < 0) && TS.season) dayT = tsT(tsWrap(pm)); } // the date runs on; Season paused keeps the day
+          if (!TS.drag) tsRebase();
           var sk = skyAt(dayT), rad = (90 - sk.sd) / 180 * R; // each body sits over the point on the disc where it is overhead
-          sun.position.set(rad * Math.sin(sk.sl), 3, rad * Math.cos(sk.sl));
+          SKN = sk; WU.uSubP.value.set(Math.sin(sk.sd * DEG), Math.cos(sk.sd * DEG), sk.sl); WU.uMoonS.value.set(Math.sin(sk.md * DEG), Math.cos(sk.md * DEG), sk.ml); WU.uDayK.value = EM.K();
+          sun.position.set(rad * Math.sin(sk.sl), EM.sunH, rad * Math.cos(sk.sl)); // the Sun's circuit: radius from the date (December outer, June inner)
           sunLight.position.copy(sun.position);
           WU.uSunW.value.set(sun.position.x - ANC0.x, sun.position.y, sun.position.z - ANC0.z); WU.uSunV.value.copy(sun.position).applyMatrix4(camera.matrixWorldInverse); // same frame as the sun move
           var mrad = (90 - sk.md) / 180 * R;
@@ -3230,9 +3320,9 @@
           WU.uMoonW.value.set(moon.position.x - ANC0.x, 3, moon.position.z - ANC0.z); WU.uMoonP.value = (1 - Math.cos(sk.ph)) / 2; // moonlight on the night ground: full moon brightest
           if (skM !== null) { var skm = skyAt(skM); moon.position.set((90 - skm.md) / 180 * R * Math.sin(skm.ml), 3, (90 - skm.md) / 180 * R * Math.cos(skm.ml)); WU.uMoonW.value.set(moon.position.x - ANC0.x, 3, moon.position.z - ANC0.z); WU.uMoonP.value = (1 - Math.cos(skm.ph)) / 2; sk.st = skm.st; sk.ph = skm.ph; }
           domeStars.rotation.y = sk.st; // the stars turn with sidereal time
-          var mi = sk.mi, gate = GATE[mi];
-          if (mi !== lastMonth) {
-            lastMonth = mi;
+          var mi = sk.mi, gate = EM.gate(sk.sd); // Enoch's gate from the Sun's circuit for the date (1 Enoch 72)
+          if (mi * 10 + gate !== lastMonth) {
+            lastMonth = mi * 10 + gate;
             monthEl.textContent = MONTHS[mi] + " · Gate " + gate;
             for (var gi = 1; gi <= 6; gi++) {
               var gm = eastGates[gi], on = gi === gate, gs = gm.k * (on ? 1.3 : 1);
@@ -3247,7 +3337,7 @@
           sun.quaternion.copy(camera.quaternion); // the sun quad always faces the viewer
           tsUI();
           var mph = sk.ph; // lunar phase: new at 0, full at pi
-          moonU.uL.value.set(Math.sin(mph), 0.08, -Math.cos(mph)).normalize();
+          moonLight(moon, moonU, mph);
           rimGlow.material.opacity = 0.5 * smooth(0.2, 2.5, Math.hypot(rr - R, cp.y));
 
           // Hades motion
@@ -3344,6 +3434,8 @@
           if (camChanged) prT = now;
           var prW = Math.min(DPR, camChanged || now - prT < 0.3 ? PERF.prMove : PERF.prIdle);
           if (prW !== prNow) { prNow = prW; renderer.setPixelRatio(prW); renderer.setSize(innerWidth, innerHeight); ptScale.value = innerHeight * prW / 2; }
+          ENS.dayT = dayT; ENS.sky = SKN; ENS.sunPos[0] = sun.position.x; ENS.sunPos[1] = sun.position.y; ENS.sunPos[2] = sun.position.z; ENS.moonPos[0] = moon.position.x; ENS.moonPos[1] = moon.position.y; ENS.moonPos[2] = moon.position.z;
+          if (ENL.frame) ENOCH_EMIT("frame", { dt: dt });
           renderer.render(scene, camera);
           cityTick(akm, cp.y > 0, now);
           if (shimOn && shimS) { // heat shimmer near the fire columns (desktop only): copy the frame, redraw it displaced on the column billboards

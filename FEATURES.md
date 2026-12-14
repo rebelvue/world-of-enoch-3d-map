@@ -76,3 +76,10 @@ Last updated: 2026-11-18 (Hark: 2026-only - history and events removed, time-of-
 
 ## Known regression fixed 2026-11-18 (2026-only commit)
 - Since 0052525 the per-frame calls aircraft(), vegetation() and buildings() had slipped into a // comment on the uNLk line, so aircraft, trees and OSM buildings never updated. Restored (events() dropped with M).
+
+## v2 batch (2026-12-14, Hark)
+- [x] 1 Sun gates and seasons: circuit radius from the date's declination (Dec outer/Gate 1, Jun inner/Gate 6), gate in the scrubber date line and menu pill - grep `EM.gate`
+- [x] 2 Daylight: soft terminator, no hard circle; daylight radius `EM.dayKm` (10,008 km) gives real day lengths both hemispheres; Antarctic sector lit in December following the Sun; city lights fade in daylight via dayL - grep `sunElP`
+- [x] 3 Moon phase for the date, lit limb towards the Sun, earthshine; ground sky moon rises/sets - grep `moonLight`, `skyBodies`
+- [x] 4 Time: speeds advance the date, Season pause, no auto-return, Return to live, date picker - grep `tsRebase`, `ts-sea`
+- [x] Plug-in hooks window.ENOCH_STATE / ENOCH_ON - grep `ENOCH_ON`

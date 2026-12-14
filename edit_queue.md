@@ -92,3 +92,6 @@ Film colour grade/LUT, vignette, anamorphic flare + edge CA, golden/blue hour em
 1. History removed: timeline, AM readout, captions, historical borders/polities, events layer M, Flood rain, era light/aircraft rules, ancient labels, related data files (polities.js/.json, towns_data.js, historical borders).
 2. Time-of-day scrubber (today, 00:00-23:59 device clock) with day/night band, now marker, fine control, snapping; sun/moon/stars/night/lights follow it; sky speed chips kept.
 3. Auto return to now 4 s after a Live scrub or on Now: shortest way round the clock, 1.8 s ease in-out, then Live. Camera unchanged.
+
+## v2 batch (Levi 2026-12-14) - 10 items (sky/time/moon, camera presets, labels, Enoch features, search, readout, mobile)
+- Phase 1 (items 1-4) DONE 2026-12-14. Phases 2-4 see HANDOFF.md "v2 batch".
