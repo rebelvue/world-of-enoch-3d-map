@@ -220,8 +220,8 @@
         <div>
           <button class="x-tog" type="button" data-t="dome" aria-pressed="true">Firmament</button>
           <button class="x-tog" type="button" data-t="sky" aria-pressed="true">Sun &amp; moon</button>
-          <button class="x-tog" type="button" data-t="borders" aria-pressed="true">Borders</button>
-          <button class="x-tog" type="button" data-t="winds" aria-pressed="true">Wind portals</button>
+          <button class="x-tog" type="button" data-t="borders" aria-pressed="false">Borders</button>
+          <button class="x-tog" type="button" data-t="winds" aria-pressed="false">Wind portals</button>
           <button class="x-tog" type="button" data-t="cities" aria-pressed="true">Cities</button>
           <button class="x-tog" type="button" data-t="cine" aria-pressed="true">Cinematic look</button>
           <button class="x-tog" type="button" data-t="lbox" aria-pressed="false">Letterbox</button>
@@ -337,7 +337,7 @@
         var $ = function (id) { return document.getElementById(id); };
 
         // UI first, so captions fill even if WebGL fails
-        var show = { dome: true, sky: true, borders: true, winds: true, cities: true, planes: false, spray: false, veg: false, cine: true, lbox: false }, playing = true;
+        var show = { dome: true, sky: true, borders: false, winds: false, cities: true, planes: false, spray: false, veg: false, cine: true, lbox: false }, playing = true;
         var lab = { reg: true, cty: true, bib: true, city: true, enoch: false }, labSaved = null; // Countries and Cities on by default
         var YEAR = 2026; // the map shows the present day only (history removed 2026-11-18)
         document.querySelectorAll(".x-tog[data-t]").forEach(function (b) {
