@@ -1137,10 +1137,10 @@
             "float sn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sh(i), sh(i + vec2(1, 0)), f.x), mix(sh(i + vec2(0, 1)), sh(i + vec2(1, 1)), f.x), f.y); }" +
             "void main(){\n#include <logdepthbuf_fragment>\n" +
             "float r = length(vP), rd = 0.12, q = clamp(r / rd, 0.0, 1.0); float mu = sqrt(max(1.0 - q * q, 0.0));" +
-            " vec2 sp = vP / rd; float boil = sn(sp * 6.0 + vec2(uT * 0.06, -uT * 0.045)) * sn(sp * 11.0 - vec2(uT * 0.04, uT * 0.05));" +
-            " vec2 warp = vec2(sn(sp * 5.0 + uT * 0.05), sn(sp * 5.0 - uT * 0.04 + 9.0)) - 0.5;" +
-            " float gran = 0.78 + 0.5 * sn(sp * 26.0 + warp * 3.0 + vec2(uT * 0.12, -uT * 0.09)) * sn(sp * 14.0 - vec2(uT * 0.07, uT * 0.1)) + 0.22 * boil;" +
-            " vec3 texc = texture2D(uMap, (sp + warp * 0.045 + vec2(uT * 0.0016, 0.0)) * 0.5 + 0.5).rgb; texc *= 0.92 + 0.16 * boil; vec3 disc = texc * (1.0 - 0.62 * (1.0 - mu) - 0.15 * (1.0 - mu * mu)) * 1.9 * gran; disc = mix(disc, vec3(1.0, 0.8, 0.55), (1.0 - mu) * 0.35);" +
+            " vec2 sp = vP / rd; float boil = sn(sp * 6.0 + vec2(uT * 0.22, -uT * 0.16)) * sn(sp * 11.0 - vec2(uT * 0.15, uT * 0.18));" +
+            " vec2 warp = vec2(sn(sp * 4.0 + uT * 0.16), sn(sp * 4.0 - uT * 0.13 + 9.0)) - 0.5;" +
+            " float gran = 0.62 + 0.85 * sn(sp * 22.0 + warp * 4.0 + vec2(uT * 0.45, -uT * 0.32)) * sn(sp * 12.0 - vec2(uT * 0.26, uT * 0.36)) + 0.4 * boil;" +
+            " vec3 texc = texture2D(uMap, (sp + warp * 0.16 + vec2(uT * 0.004, 0.0)) * 0.5 + 0.5).rgb; texc *= 0.82 + 0.38 * boil; vec3 disc = texc * (1.0 - 0.62 * (1.0 - mu) - 0.15 * (1.0 - mu * mu)) * 1.9 * gran; disc = mix(disc, vec3(1.0, 0.8, 0.55), (1.0 - mu) * 0.35);" +
             " float inD = 1.0 - smoothstep(rd * 0.97, rd * 1.03, r);" +
             " float ang = atan(vP.y, vP.x); float stream = 0.65 + 0.7 * sn(vec2(ang * 4.5, r * 2.0 - uT * 0.05)) * sn(vec2(ang * 11.0 + 7.0, r * 3.5));" +
             " float x = max(r - rd, 0.0); float cor = (0.55 * exp(-x * 24.0) + 0.22 * exp(-x * 6.0) * stream + 0.07 * exp(-x * 2.2) * stream) * (1.0 - smoothstep(0.7, 1.0, r));" +
