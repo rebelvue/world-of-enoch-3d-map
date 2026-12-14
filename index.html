@@ -2253,7 +2253,7 @@
           else if (k) k.forEach(function (c) { if (c.st === 2) tdraw(c, dt); }); // parent not built yet: its built kids fade in over the base disc
         }
         // screen-space LOD: split a tile while one of its imagery texels covers more than TPX screen pixels
-        var ZMAX = 19, TPX = 0.65, // split earlier: imagery texels stay under one screen pixel tfr = new THREE.Frustum(), tpm = new THREE.Matrix4(), tsph = new THREE.Sphere(), tv3 = new THREE.Vector3();
+        var ZMAX = 19, TPX = 0.65, tfr = new THREE.Frustum(), tpm = new THREE.Matrix4(), tsph = new THREE.Sphere(), tv3 = new THREE.Vector3();
         function tgeo(t) { // tile centre and horizontal bounding radius on the disc (cached)
           if (t.rd) return;
           var n = 1 << t.z, c = ll(mlat((t.y + 0.5) / n), (t.x + 0.5) / n * 360 - 180), rd = 0;
