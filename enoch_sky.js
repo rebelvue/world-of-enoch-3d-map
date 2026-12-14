@@ -2,34 +2,48 @@
  * The Sun and Moon are local lights moving inside the firmament, each over the point of the disc where it stands overhead.
  * Sun circuits (1 Enoch 72): the circuit radius follows the date - wide outer circuit near the margins in December (Gate 1),
  * narrow inner circuit near the centre in June (Gate 6), the middle circuit at the equinoxes. r = (90 - lat) / 180 * R.
- * Daylight: the Sun's light reaches a set distance along the ground from the point beneath it (the "daylight radius",
- * 10,008 km by default); its height above a viewer's horizon falls off smoothly with that ground distance, so the edge of
- * day is a soft twilight band, never a hard circle. Ground distance is measured as the shortest path over the earth's
- * surface between the two places (real distances, so day lengths match the observed ones at every latitude: long
- * southern days and short northern days in December, the reverse in June).
+ * Daylight (option A, pure disc geometry): the Sun's light reaches a set distance along the disc plane from the point
+ * beneath it (the "daylight radius", 10,008 km by default). Elevation falls linearly with plane distance, reaching the
+ * horizon at the daylight radius, so the edge of day is a soft twilight band, never a hard circle. No spherical or
+ * great-circle distance is used anywhere: the same plane distance drives the shader, the readout and the test harness.
+ * Observed day lengths live only in the comparison panel and tools/model_tests.js, where the gaps are measured openly.
  */
 (function () {
   "use strict";
   var D2R = Math.PI / 180, R = 10, KM = 20015 / R;
   var EM = {
     R: R, KM: KM,
-    dayKm: 10008,           // daylight radius (km along the ground); 10,008 km gives the observed day lengths
+    dayKm: 10008,           // daylight radius (km along the disc plane); horizon where plane distance equals this
     sunH: 3,                // sun height above the disc, scene units (1 unit = 2001.5 km)
     domeK: 1,               // firmament height factor
     RISE: -0.833,           // the sun's centre at the horizon line, as almanacs count sunrise/sunset
     skyAt: null             // set by the map (its ephemeris)
   };
   EM.K = function () { return 10008 / EM.dayKm; };
-  // disc x,z -> [lat, lon] (deg); south of 84S (and the ice wall) counts as 84S, so the lit Antarctic sector follows the Sun
-  EM.toLL = function (x, z) { var la = 90 - Math.hypot(x, z) / R * 180; return [Math.max(la, -84), Math.atan2(x, z) / D2R]; };
-  // elevation (deg) of a body standing over (dec deg, lon rad) seen from lat/lon (deg)
-  EM.elLL = function (la, lo, dec, bl, K) {
-    la *= D2R; dec *= D2R;
-    var c = Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(lo * D2R - bl);
-    var gc = Math.acos(Math.max(-1, Math.min(1, c))) / D2R;
-    return Math.max(-34, 90 - gc * (K == null ? EM.K() : K));
+  // lat/lon (deg) -> disc x,z on the current land layout; window.ENOCH_PROJ.toDisc replaces this when the fitted layout lands
+  EM.toDisc = function (la, lo) {
+    if (window.ENOCH_PROJ && window.ENOCH_PROJ.toDisc) return window.ENOCH_PROJ.toDisc(la, lo);
+    var r = (90 - la) / 180 * R, a = lo * D2R;
+    return [r * Math.sin(a), r * Math.cos(a)];
   };
-  EM.elXZ = function (x, z, dec, bl, K) { var L = EM.toLL(x, z); return EM.elLL(L[0], L[1], dec, bl, K); };
+  // disc x,z -> [lat, lon] (deg) on the current land layout
+  EM.toLL = function (x, z) { return [90 - Math.hypot(x, z) / R * 180, Math.atan2(x, z) / D2R]; };
+  // plane distance (km) between a disc point and the point beneath a body standing over (dec deg, lon rad)
+  EM.distKm = function (x, z, dec, bl) {
+    var sr = (90 - dec) / 180 * R;
+    return Math.hypot(x - sr * Math.sin(bl), z - sr * Math.cos(bl)) * KM;
+  };
+  // elevation (deg) from plane distance: overhead at the sub-point, horizon at the daylight radius
+  EM.elDist = function (distKm, K) {
+    var dayKm = 10008 / (K == null ? EM.K() : K);
+    return Math.max(-34, 90 * (1 - distKm / dayKm));
+  };
+  EM.elXZ = function (x, z, dec, bl, K) { return EM.elDist(EM.distKm(x, z, dec, bl), K); };
+  // elevation (deg) of a body standing over (dec deg, lon rad) seen from lat/lon (deg), via disc plane distance
+  EM.elLL = function (la, lo, dec, bl, K) {
+    var p = EM.toDisc(la, lo);
+    return EM.elXZ(p[0], p[1], dec, bl, K);
+  };
   // Enoch's six gates (1 Enoch 72): Gate 1 southernmost (December), Gate 6 northernmost (June); by the Sun's declination
   EM.gate = function (dec) { return Math.max(1, Math.min(6, 1 + Math.floor((dec + 23.44) / 46.88 * 6))); };
   // circuit position: 0 = inner (June) circuit, 1 = outer (December) circuit
@@ -57,10 +71,12 @@
     }
     return { rise: rise, set: set, len: up, polar: rise === null && set === null ? (prev >= 0 ? "day" : "night") : null };
   };
-  // GLSL: elevation of a body over S = (sin dec, cos dec, lon) at anchor-relative q (+uAnc), K = 10008 / daylight km
+  // GLSL: elevation of a body over S = (sin dec, cos dec, lon) at anchor-relative q (+uAnc), pure disc plane distance.
+  // uDayK = 10008 / daylight km, so the daylight radius in km is 10008 / uDayK.
   EM.GLSL = "\nuniform vec2 uAnE; uniform vec3 uSubP, uMoonS; uniform float uDayK;\n" +
-    "float elS(vec2 q, vec3 S){ vec2 p = q + uAnE; float r = length(p); float la = max(90.0 - r * 18.0, -84.0) * 0.01745329; float lo = atan(p.x, p.y);" +
-    " float c = sin(la) * S.x + cos(la) * S.y * cos(lo - S.z); return max(-34.0, 90.0 - acos(clamp(c, -1.0, 1.0)) * 57.2957795 * uDayK); }\n" +
+    "float elS(vec2 q, vec3 S){ vec2 p = q + uAnE; float dec = asin(clamp(S.x, -1.0, 1.0)) * 57.2957795;" +
+    " float sr = (90.0 - dec) / 18.0; vec2 sp = vec2(sr * sin(S.z), sr * cos(S.z));" +
+    " float distKm = length(p - sp) * 2001.5; return max(-34.0, 90.0 * (1.0 - distKm * uDayK / 10008.0)); }\n" +
     "float sunElP(vec2 q){ return elS(q, uSubP); }\n";
   window.EM = EM;
 })();

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /* Repeatable model tests for The World of Enoch.
  * Option A rule: observed values below are comparison data only. They never drive rendering.
- * The harness measures (1) the model currently shipped in enoch_sky.js and
- * (2) a pure disc-plane baseline using the current land layout, Sun circuits and daylight radius.
+ * The harness measures (1) the model currently shipped in enoch_sky.js, which since 2026-12-14 is pure disc-plane
+ * geometry (option A), and (2) an independent pure disc-plane baseline recomputed here from the land layout, Sun
+ * circuits and daylight radius. The two columns should agree within the sunrise/sunset horizon offset (EM.RISE).
  */
 "use strict";
 const fs = require("fs");
@@ -130,7 +131,7 @@ if (process.argv.includes("--json")) {
   console.log("");
   console.log("## Day length");
   console.log("");
-  console.log("| Date | Place | Current model | Pure disc baseline | Observed approx |");
+  console.log("| Date | Place | Shipped model (pure disc) | Independent baseline | Observed approx |");
   console.log("|---|---|---:|---:|---:|");
   for (const r of dayRows) {
     console.log("| " + r.date + " | " + r.place + " | " + fmtH(r.currentLenMin) +
@@ -150,7 +151,7 @@ if (process.argv.includes("--json")) {
   console.log("");
   console.log("## Antarctic ring, 21 December, points at 84S every 15 degrees of longitude");
   console.log("");
-  for (const r of antarcticRows) console.log("- " + r.time + ": current model lit " + r.currentLitPoints + ", pure disc baseline lit " + r.pureDiscLitPoints);
+  for (const r of antarcticRows) console.log("- " + r.time + ": shipped model lit " + r.currentLitPoints + ", independent baseline lit " + r.pureDiscLitPoints);
   console.log("");
   console.log("## Southern Cross");
   console.log("");
