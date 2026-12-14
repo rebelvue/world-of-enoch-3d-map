@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      rel="stylesheet"
+      rel="stylesheet" media="print" onload="this.media='all'"
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap"
     />
     <link rel="stylesheet" href="hark.css" />
@@ -180,7 +180,8 @@
       .x-sp { flex: none; height: var(--tap); min-width: 0; padding: 8px 9px; margin: 0 2px 0 0; border: 8px solid transparent; border-width: 8px 0; background: rgb(20 20 24 / 0.5); background-clip: padding-box; border-radius: var(--r-pill); color: rgb(255 255 255 / 0.9); font: var(--type-caption); font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); clip-path: inset(8px 0 round var(--r-pill)); }
     </style>
   </head>
-  <body>
+  <body style="background:#000">
+    <div id="boot" style="position:fixed;inset:0;z-index:300;background:#000;color:#dfe9ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Georgia,serif"><div style="font-size:26px;letter-spacing:.18em">THE WORLD OF ENOCH</div><div style="font:12.5px system-ui;color:#8fa8cc;letter-spacing:.08em">Entering the firmament...</div></div>
     <div class="page x-app" id="top">
       <img class="x-tex" id="tex-today" src="earth_disc_today_1k.webp" data-full="earth_disc_today_4k.webp" alt="" />
       <img class="x-tex" id="h-today" src="height_today.webp" alt="" />
@@ -189,12 +190,21 @@
       <img class="x-tex" id="ids" src="country_ids.webp" alt="" />
       <img class="x-tex" id="moon-tex" alt="" />
       <img class="x-tex" id="sun-tex" alt="" />
-      <script src="moon_tex_1.js"></script>
-      <script src="moon_tex_2.js"></script>
-      <script src="sun_tex_1.js"></script>
-      <script src="sun_tex_2.js"></script>
-      <script src="sun_tex_3.js"></script>
-      <script>document.getElementById("moon-tex").src = window.MOON_TEX; document.getElementById("sun-tex").src = window.SUN_TEX;</script>
+      <script>
+        // 4K Sun/Moon textures (~4.5 MB) load after first paint, never blocking it
+        window.addEventListener("load", function () {
+          var files = ["moon_tex_1.js", "moon_tex_2.js", "sun_tex_1.js", "sun_tex_2.js", "sun_tex_3.js"], i = 0;
+          (function next() {
+            if (i >= files.length) {
+              document.getElementById("moon-tex").src = window.MOON_TEX;
+              document.getElementById("sun-tex").src = window.SUN_TEX;
+              return;
+            }
+            var sc = document.createElement("script"); sc.src = files[i++]; sc.onload = next; sc.onerror = next;
+            document.body.appendChild(sc);
+          })();
+        });
+      </script>
       <script src="countries_info.js"></script>
       <script src="airports_data.js"></script>
       <div id="stage"></div>
@@ -3663,6 +3673,7 @@
     <script src="modules_sky.js"></script>
     <script src="modules_intro.js"></script>
     <script src="modules_ui.js"></script>
+    <script>setTimeout(function(){var b=document.getElementById("boot");if(b){b.style.transition="opacity .5s";b.style.opacity="0";setTimeout(function(){b.remove()},520);}},350);</script>
     <script>
       (function () {
         var uiHidden = false;
