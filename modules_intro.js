@@ -1,142 +1,102 @@
-// Movie-scene intro, 10 seconds, code only. Three acts with letterbox bars:
-// I. Black. A single star. Camera pushes through cloud layers toward dawn light.
-// II. Sun breaks over the ice rim, flare wipe, firmament dome revealed in silhouette.
-// III. Pull back: the whole disc under the dome, title card, fade to the live scene.
-// Film grain, vignette, slow dolly, parallax, light rays. Click/tap/key skips.
+// Genesis creation sequence, in-engine. The real 3D scene is the film:
+// black, light, firmament, waters, land, lights in the firmament, title.
+// Overlay is only letterbox, captions and fades. 12 seconds, skippable.
 (function () {
   "use strict";
   try { if (sessionStorage.getItem("enoch-intro") && !/[?&]intro/.test(location.search)) return; } catch (e) {}
-  var cv = document.createElement("canvas");
-  cv.style.cssText = "position:fixed;inset:0;z-index:200;background:#000;cursor:pointer";
-  document.body.appendChild(cv);
-  var x = cv.getContext("2d"), W, H, DPR = Math.min(devicePixelRatio || 1, 2);
-  function size() { W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; x.setTransform(DPR, 0, 0, DPR, 0, 0); }
-  size(); addEventListener("resize", size);
-  var stars = [], clouds = [], i;
-  for (i = 0; i < 380; i++) stars.push({ x: Math.random(), y: Math.random() * 0.75, s: 0.4 + Math.random() * 1.4, tw: Math.random() * 6.28, d: 0.3 + Math.random() * 0.7 });
-  for (i = 0; i < 70; i++) clouds.push({ x: Math.random() * 1.4 - 0.2, y: 0.35 + Math.random() * 0.6, w: 140 + Math.random() * 340, d: 0.4 + Math.random() * 1.6, o: 0.05 + Math.random() * 0.13 });
-  var t0 = performance.now(), DUR = 10000, done = false;
+  var DUR = 12000, t0 = null, done = false, saved = null;
+  var wrap = document.createElement("div");
+  wrap.style.cssText = "position:fixed;inset:0;z-index:200;pointer-events:auto;cursor:pointer";
+  wrap.innerHTML =
+    '<div id="gi-black" style="position:absolute;inset:0;background:#000;opacity:1"></div>' +
+    '<div id="gi-top" style="position:absolute;left:0;right:0;top:0;height:11vh;background:#000"></div>' +
+    '<div id="gi-bot" style="position:absolute;left:0;right:0;bottom:0;height:11vh;background:#000"></div>' +
+    '<div id="gi-cap" style="position:absolute;left:6vw;right:6vw;bottom:15vh;text-align:center;color:#f2f6ff;font-family:Georgia,serif;font-size:clamp(17px,3.4vw,30px);letter-spacing:.04em;text-shadow:0 2px 18px #000;opacity:0"></div>' +
+    '<div id="gi-ref" style="position:absolute;left:0;right:0;bottom:12.2vh;text-align:center;color:#9db8dd;font:12px system-ui;letter-spacing:.22em;opacity:0"></div>' +
+    '<div id="gi-title" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0">' +
+    '<div style="color:#f6f9ff;font-family:Georgia,serif;font-weight:600;font-size:clamp(26px,6vw,58px);letter-spacing:.14em;text-shadow:0 2px 26px #000;text-align:center">THE WORLD OF ENOCH</div>' +
+    '<div style="color:#c8dcf6;font:13px system-ui;letter-spacing:.08em;margin-top:14px;text-shadow:0 1px 12px #000">The firmament, the gates of the sun, and the ends of the earth</div></div>';
+  document.body.appendChild(wrap);
+  var black = wrap.querySelector("#gi-black"), cap = wrap.querySelector("#gi-cap"),
+      ref = wrap.querySelector("#gi-ref"), title = wrap.querySelector("#gi-title");
+  var ACTS = [
+    [0.02, 0.16, "In the beginning God created the heaven and the earth.", "GENESIS 1:1"],
+    [0.18, 0.34, "And God said, Let there be light: and there was light.", "GENESIS 1:3"],
+    [0.36, 0.52, "Let there be a firmament in the midst of the waters.", "GENESIS 1:6"],
+    [0.54, 0.68, "Let the waters be gathered together, and let the dry land appear.", "GENESIS 1:9"],
+    [0.70, 0.84, "Let there be lights in the firmament of the heaven.", "GENESIS 1:14"]
+  ];
   function clamp01(v) { return Math.max(0, Math.min(1, v)); }
   function seg(t, a, b) { return clamp01((t - a) / (b - a)); }
   function ease(t) { return t * t * (3 - 2 * t); }
+  // camera keyframes: [t, pos, target] in disc units (R=10)
+  var KEYS = [
+    [0.00, [0, 26, 34], [0, 0, 0]],
+    [0.20, [6, 10, 20], [0, 1, 0]],
+    [0.42, [13, 3.2, 9], [0, 1.4, 0]],
+    [0.62, [7, 5.5, 15], [0, 0.6, 0]],
+    [0.82, [0, 13, 24], [0, 0.4, 0]],
+    [1.00, [0, 16, 27], [0, 0.4, 0]]
+  ];
+  function camAt(t, camera, controls) {
+    var a = KEYS[0], b = KEYS[KEYS.length - 1];
+    for (var i = 0; i < KEYS.length - 1; i++) if (t >= KEYS[i][0] && t <= KEYS[i + 1][0]) { a = KEYS[i]; b = KEYS[i + 1]; break; }
+    var k = ease(seg(t, a[0], b[0]));
+    for (var j = 0; j < 3; j++) {
+      camera.position.setComponent(j, a[1][j] + (b[1][j] - a[1][j]) * k);
+      controls.target.setComponent(j, a[2][j] + (b[2][j] - a[2][j]) * k);
+    }
+    camera.lookAt(controls.target);
+  }
   function frame(now) {
     if (done) return;
+    var S = window.ENOCH_STATE;
+    if (!S || !S.camera || !S.controls) { requestAnimationFrame(frame); return; }
+    if (t0 === null) {
+      t0 = now;
+      saved = { pos: S.camera.position.clone(), tgt: S.controls.target.clone(),
+                dome: S.toggles.dome, sky: S.toggles.sky, cities: S.toggles.cities, borders: S.toggles.borders };
+      S.controls.enabled = false;
+      S.toggles.dome = false; S.toggles.sky = false; S.toggles.cities = false; S.toggles.borders = false;
+    }
     var t = (now - t0) / DUR;
     if (t >= 1) return finish();
-    var bar = H * 0.11 * ease(seg(t, 0, 0.06)) * (1 - seg(t, 0.93, 1));
-    // camera: slow dolly push, then pull back for the reveal
-    var push = ease(seg(t, 0.05, 0.55)), pull = ease(seg(t, 0.62, 0.9));
-    var zoom = 1 + push * 0.55 - pull * 0.35;
-    var panX = Math.sin(t * 3.1) * W * 0.012, panY = -push * H * 0.05 + pull * H * 0.03;
-    var cx = W / 2 + panX, horizon = H * (0.72 - push * 0.1 + pull * 0.04) + panY;
-    // sky gradient: night to dawn to day
-    var dawn = ease(seg(t, 0.18, 0.55));
-    var sky = x.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, "rgb(" + (2 + dawn * 18) + "," + (4 + dawn * 30) + "," + (14 + dawn * 58) + ")");
-    sky.addColorStop(0.62, "rgb(" + (8 + dawn * 70) + "," + (12 + dawn * 62) + "," + (34 + dawn * 66) + ")");
-    sky.addColorStop(1, "rgb(" + (14 + dawn * 120) + "," + (16 + dawn * 74) + "," + (30 + dawn * 40) + ")");
-    x.fillStyle = sky; x.fillRect(0, 0, W, H);
-    // stars, parallax, fading with dawn
-    for (i = 0; i < stars.length; i++) {
-      var s = stars[i], tw = 0.55 + 0.45 * Math.sin(now / 700 + s.tw);
-      x.globalAlpha = (1 - dawn * 0.85) * tw * seg(t, 0.02, 0.12);
-      x.fillStyle = "#e6efff";
-      x.beginPath(); x.arc((s.x - 0.5) * W * zoom * s.d + cx, s.y * H * zoom + panY * s.d, s.s, 0, 6.29); x.fill();
-    }
-    x.globalAlpha = 1;
-    // sun rises over the rim (act II)
-    var rise = ease(seg(t, 0.3, 0.62));
-    var sunX = cx + W * 0.16, sunY = horizon + H * 0.16 - rise * H * 0.34;
-    if (rise > 0) {
-      var glow = x.createRadialGradient(sunX, sunY, 0, sunX, sunY, Math.max(W, H) * 0.62);
-      glow.addColorStop(0, "rgba(255,236,190," + 0.95 * rise + ")");
-      glow.addColorStop(0.12, "rgba(255,196,105," + 0.55 * rise + ")");
-      glow.addColorStop(0.45, "rgba(255,150,70," + 0.16 * rise + ")");
-      glow.addColorStop(1, "rgba(255,140,60,0)");
-      x.fillStyle = glow; x.fillRect(0, 0, W, H);
-      // light rays
-      x.save(); x.translate(sunX, sunY); x.rotate(now / 26000);
-      for (i = 0; i < 12; i++) {
-        x.rotate(Math.PI / 6);
-        var ray = x.createLinearGradient(0, 0, Math.max(W, H) * 0.55, 0);
-        ray.addColorStop(0, "rgba(255,220,160," + 0.13 * rise + ")"); ray.addColorStop(1, "rgba(255,220,160,0)");
-        x.fillStyle = ray;
-        x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.max(W, H) * 0.55, -H * 0.02); x.lineTo(Math.max(W, H) * 0.55, H * 0.02); x.closePath(); x.fill();
+    // creation order: light (sky) -> firmament (dome) -> land detail (cities/borders)
+    S.toggles.sky = t > 0.2;
+    S.toggles.dome = t > 0.4;
+    S.toggles.cities = t > 0.58 && saved.cities;
+    S.toggles.borders = t > 0.58 && saved.borders;
+    black.style.opacity = String(1 - ease(seg(t, 0.14, 0.3)) * 0.96 - ease(seg(t, 0.9, 1)) * 0.04);
+    camAt(t, S.camera, S.controls);
+    var shown = false;
+    ACTS.forEach(function (a) {
+      if (t >= a[0] && t <= a[1]) {
+        shown = true;
+        cap.textContent = a[2]; ref.textContent = a[3];
+        var o = ease(seg(t, a[0], a[0] + 0.035)) * (1 - ease(seg(t, a[1] - 0.035, a[1])));
+        cap.style.opacity = String(o); ref.style.opacity = String(o * 0.85);
       }
-      x.restore();
-      x.fillStyle = "#fff6dd";
-      x.beginPath(); x.arc(sunX, sunY, H * 0.028 * zoom, 0, 6.29); x.fill();
-      // anamorphic streak
-      var streak = x.createLinearGradient(sunX - W * 0.5, 0, sunX + W * 0.5, 0);
-      streak.addColorStop(0, "rgba(255,220,170,0)"); streak.addColorStop(0.5, "rgba(255,230,190," + 0.5 * rise + ")"); streak.addColorStop(1, "rgba(255,220,170,0)");
-      x.fillStyle = streak; x.fillRect(sunX - W * 0.5, sunY - 1.2, W, 2.4);
-    }
-    // cloud layers drifting past camera (parallax foreground)
-    for (i = 0; i < clouds.length; i++) {
-      var c = clouds[i];
-      var qx = ((c.x + t * 0.03 * c.d) % 1.4 - 0.2) * W, qy = c.y * H + panY * c.d;
-      var cg = x.createRadialGradient(qx, qy, 0, qx, qy, c.w * zoom);
-      var warm = dawn;
-      cg.addColorStop(0, "rgba(" + (200 + warm * 55) + "," + (215 + warm * 25) + ",255," + c.o * (0.5 + dawn * 0.7) + ")");
-      cg.addColorStop(1, "rgba(220,235,255,0)");
-      x.fillStyle = cg;
-      x.beginPath(); x.ellipse(qx, qy, c.w * zoom, c.w * 0.3 * zoom, 0, 0, 6.29); x.fill();
-    }
-    // the disc and firmament revealed (act III pull-back)
-    var reveal = ease(seg(t, 0.58, 0.86));
-    if (reveal > 0) {
-      var R = Math.min(W, H) * 0.42 * (0.55 + reveal * 0.45), cy = horizon - R * 0.06;
-      x.globalAlpha = reveal;
-      var dg = x.createLinearGradient(cx, cy - R, cx, cy);
-      dg.addColorStop(0, "rgba(165,210,255,0.95)"); dg.addColorStop(1, "rgba(95,150,230,0.3)");
-      x.strokeStyle = dg; x.lineWidth = 1.8;
-      x.beginPath(); x.arc(cx, cy, R, Math.PI, 2 * Math.PI); x.stroke();
-      x.strokeStyle = "rgba(75,140,220,0.45)"; x.lineWidth = 9;
-      x.beginPath(); x.arc(cx, cy, R * 1.05, Math.PI, 2 * Math.PI); x.stroke();
-      var disc = x.createRadialGradient(cx, cy, R * 0.1, cx, cy, R);
-      disc.addColorStop(0, "rgba(46,110,150,0.92)"); disc.addColorStop(0.8, "rgba(24,70,110,0.95)"); disc.addColorStop(1, "rgba(190,230,255,0.98)");
-      x.fillStyle = disc;
-      x.beginPath(); x.ellipse(cx, cy, R, R * 0.17, 0, 0, 6.29); x.fill();
-      x.globalAlpha = 1;
-    }
-    // title card
-    var titleP = seg(t, 0.74, 0.9);
-    if (titleP > 0) {
-      var wide = W >= 901, fs = wide ? 54 : 29;
-      x.globalAlpha = ease(titleP);
-      x.fillStyle = "#f6f9ff"; x.textAlign = "center";
-      x.shadowColor = "rgba(0,0,0,0.65)"; x.shadowBlur = 18;
-      x.font = "600 " + fs + "px Georgia, 'Times New Roman', serif";
-      var title = "THE WORLD OF ENOCH", spacing = (1 - ease(titleP)) * (wide ? 26 : 12) + 4;
-      var widths = [], total = 0;
-      for (i = 0; i < title.length; i++) { var w = x.measureText(title[i]).width; widths.push(w); total += w + spacing; }
-      var px = cx - total / 2, ty = H * 0.8;
-      for (i = 0; i < title.length; i++) { x.fillText(title[i], px + widths[i] / 2, ty); px += widths[i] + spacing; }
-      x.shadowBlur = 0;
-      x.globalAlpha = ease(seg(t, 0.86, 0.96)) * 0.9;
-      x.font = (wide ? 16 : 12.5) + "px system-ui, sans-serif"; x.fillStyle = "#c8dcf6";
-      x.fillText("The firmament, the gates of the sun, and the ends of the earth", cx, ty + (wide ? 38 : 26));
-      x.globalAlpha = 1;
-    }
-    // film grain + vignette
-    x.globalAlpha = 0.05;
-    for (i = 0; i < 260; i++) { x.fillStyle = Math.random() > 0.5 ? "#fff" : "#000"; x.fillRect(Math.random() * W, Math.random() * H, 1.3, 1.3); }
-    x.globalAlpha = 1;
-    var vg = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.78);
-    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.55)");
-    x.fillStyle = vg; x.fillRect(0, 0, W, H);
-    // letterbox bars
-    x.fillStyle = "#000"; x.fillRect(0, 0, W, bar); x.fillRect(0, H - bar, W, bar);
-    cv.style.opacity = String(1 - seg(t, 0.95, 1));
+    });
+    if (!shown) { cap.style.opacity = "0"; ref.style.opacity = "0"; }
+    title.style.opacity = String(ease(seg(t, 0.86, 0.94)) * (1 - ease(seg(t, 0.97, 1))));
+    if (S.kick) S.kick();
     requestAnimationFrame(frame);
   }
   function finish() {
     if (done) return; done = true;
     try { sessionStorage.setItem("enoch-intro", "1"); } catch (e) {}
-    cv.style.transition = "opacity .6s"; cv.style.opacity = "0";
-    setTimeout(function () { cv.remove(); if (window.harkKick) harkKick(); }, 620);
+    var S = window.ENOCH_STATE;
+    if (S && saved) {
+      S.toggles.dome = saved.dome; S.toggles.sky = saved.sky;
+      S.toggles.cities = saved.cities; S.toggles.borders = saved.borders;
+      S.camera.position.copy(saved.pos); S.controls.target.copy(saved.tgt);
+      S.controls.enabled = true; S.controls.update();
+      if (S.kick) S.kick();
+    }
+    wrap.style.transition = "opacity .6s"; wrap.style.opacity = "0";
+    setTimeout(function () { wrap.remove(); }, 620);
   }
-  cv.addEventListener("pointerdown", finish);
+  wrap.addEventListener("pointerdown", finish);
   addEventListener("keydown", finish, { once: true });
   requestAnimationFrame(frame);
   window.ENOCH_INTRO = { skip: finish };
