@@ -26,7 +26,7 @@
     // is now open, close every other panel so information never stacks.
     if (isOpen(clicked.el)) list.forEach(function (p) {
       if (p !== clicked && isOpen(p.el)) {
-        if (p.el.id === "enoch-living-panel") { if (window.ENOCH_LIVING) ENOCH_LIVING.toggle(); }
+        if (p.el.id === "enoch-living-panel") { p.el.style.display = "none"; } // hide readout only, layer stays on
         else if (p.el.classList.contains("enoch-cal") && window.ENOCH_CALENDAR) ENOCH_CALENDAR.close();
         else if (p.el.classList.contains("enoch-tools") && window.ENOCH_TOOLS) ENOCH_TOOLS.close();
         else p.el.hidden = true;
