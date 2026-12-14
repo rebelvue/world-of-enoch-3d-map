@@ -66,11 +66,11 @@
   function mount() {
     if (!window.THREE || !window.ENOCH_STATE || !ENOCH_STATE.world) { setTimeout(mount, 600); return; }
     build();
-    btn = document.createElement("button");
+    btn = document.createElement("button"); btn.id = "enoch-living-btn";
     btn.textContent = "Living earth";
     btn.setAttribute("aria-pressed", "false");
     btn.style.cssText = "position:fixed;left:12px;bottom:300px;z-index:40;padding:9px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(10,16,26,.62);color:#fff;font:13px system-ui;backdrop-filter:blur(8px)";
-    panel = document.createElement("div");
+    panel = document.createElement("div"); panel.id = "enoch-living-panel";
     panel.style.cssText = "position:fixed;left:12px;bottom:344px;z-index:40;max-width:240px;padding:10px 12px;border-radius:14px;background:rgba(10,16,26,.66);color:#eaf2ff;font:12.5px/1.45 system-ui;backdrop-filter:blur(8px);display:none";
     btn.addEventListener("click", function () {
       on = !on; btn.setAttribute("aria-pressed", String(on));
