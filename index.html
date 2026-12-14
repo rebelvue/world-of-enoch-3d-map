@@ -112,7 +112,24 @@
       .x-side button { pointer-events: auto; flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; cursor: pointer; background: rgb(20 20 24 / 0.38); border: 1px solid rgb(255 255 255 / 0.16); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: background var(--dur-quick), transform var(--dur-quick); }
       .x-side button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
       .x-side button.is-on { background: rgb(255 255 255 / 0.2); transform: scale(0.94); }
-      @media (max-width: 600px) { .x-side { top: calc(max(8px, env(safe-area-inset-top)) + 216px); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 164px); } }
+      @media (max-width: 600px) {
+        .x-side { top: calc(max(8px, env(safe-area-inset-top)) + 216px); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 164px); gap: 6px; }
+        .x-side--l { left: max(8px, env(safe-area-inset-left)); }
+        .x-side--r { right: max(8px, env(safe-area-inset-right)); }
+        .x-side button { width: 36px; height: 36px; }
+        .x-sheet { width: min(300px, calc(100vw - 16px)); }
+        .x-ts__top { gap: 5px; }
+        .x-ts__t { font-size: 20px; }
+        .x-ts__d { font-size: 11px; }
+        .x-ts__fill { display: none; }
+        .x-sp { padding: 8px 5px; margin: 0; font-size: 11px; }
+        .x-now { padding: 0 7px; font-size: 11px; }
+      }
+      .x-model { display: grid; gap: 8px; margin: 6px 0 2px; }
+      .x-model__read { margin: 0; font: var(--type-caption); line-height: 1.55; color: rgb(255 255 255 / 0.86); font-variant-numeric: tabular-nums; }
+      .x-model label { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font: var(--type-caption); color: var(--text-secondary); }
+      .x-model output { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+      .x-model input[type="range"] { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: #ffc860; }
       /* hide/show controls: the eye button sits under the home button; everything else fades */
       .x-eye { top: calc(max(8px, env(safe-area-inset-top)) + 3 * var(--tap) + 24px); transition: opacity 0.3s var(--ease-out); }
       .x-eye svg { width: 20px; height: 20px; }
@@ -164,6 +181,14 @@
       <img class="x-tex" id="n-today" src="normal_today_1k.webp" data-full="normal_today.webp" alt="" />
       <img class="x-tex" id="ice" src="ice_wall.webp" alt="" />
       <img class="x-tex" id="ids" src="country_ids.webp" alt="" />
+      <img class="x-tex" id="moon-tex" alt="" />
+      <img class="x-tex" id="sun-tex" alt="" />
+      <script src="moon_tex_1.js"></script>
+      <script src="moon_tex_2.js"></script>
+      <script src="sun_tex_1.js"></script>
+      <script src="sun_tex_2.js"></script>
+      <script src="sun_tex_3.js"></script>
+      <script>document.getElementById("moon-tex").src = window.MOON_TEX; document.getElementById("sun-tex").src = window.SUN_TEX;</script>
       <script src="countries_info.js"></script>
       <script src="airports_data.js"></script>
       <div id="stage"></div>
@@ -180,7 +205,7 @@
       <div class="x-q x-glass" id="q" role="search" hidden>
         <div class="x-q__bar">
           <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7.8" cy="7.8" r="4.8" /><path d="M11.4 11.4L15 15" /></svg>
-          <input class="x-q__in" id="q-in" type="search" placeholder="Countries, cities" aria-label="Search places" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" />
+          <input class="x-q__in" id="q-in" type="search" placeholder="Countries, cities, biblical places" aria-label="Search places" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" />
           <button class="x-close" id="q-x" type="button" aria-label="Close search">✕</button>
         </div>
         <ul id="q-res" role="listbox" aria-label="Results"></ul>
@@ -205,14 +230,14 @@
           <button class="x-tog" type="button" data-t="dome" aria-pressed="true">Firmament</button>
           <button class="x-tog" type="button" data-t="sky" aria-pressed="true">Sun &amp; moon</button>
           <button class="x-tog" type="button" data-t="borders" aria-pressed="true">Borders</button>
-          <button class="x-tog" type="button" data-t="winds" aria-pressed="true">Wind portals</button>
+          <button class="x-tog" type="button" data-t="winds" aria-pressed="false">Wind portals</button>
           <button class="x-tog" type="button" data-t="cities" aria-pressed="true">Cities</button>
           <button class="x-tog" type="button" data-t="cine" aria-pressed="true">Cinematic look</button>
           <button class="x-tog" type="button" data-t="lbox" aria-pressed="false">Letterbox</button>
-          <button class="x-tog" type="button" data-t="veg" aria-pressed="true">Trees &amp; bushes</button>
-          <button class="x-tog" type="button" data-t="planes" aria-pressed="true">Aircraft</button>
+          <button class="x-tog" type="button" data-t="planes" aria-pressed="false">Aircraft</button>
           <button class="x-tog" type="button" data-t="spray" aria-pressed="false" title="Project chemtrail account. Official explanation: persistent contrails from ice crystals in humid air">Spray trails (chemtrail account)</button>
         </div>
+        <p class="fineprint">Aircraft and spray trails show at flight altitude. Wind portals, borders and cities follow the view.</p>
         <p class="x-h">Labels</p>
         <div>
           <button class="x-tog" type="button" data-l="reg" aria-pressed="true">Continents / regions</button>
@@ -230,6 +255,14 @@
           <button class="btn" type="button" data-v="ground">Ground level over Jerusalem</button>
           <button class="btn" type="button" data-v="hades">Hades</button>
         </div>
+        <p class="x-h">Model at view centre</p>
+        <div class="x-model">
+          <p class="x-model__read" id="model-read">Calculating...</p>
+          <label>Daylight radius <output id="model-day-out"></output><input id="model-day" type="range" min="4000" max="16000" step="100" /></label>
+          <label>Sun height <output id="model-sun-out"></output><input id="model-sun" type="range" min="1" max="6" step="0.1" /></label>
+          <button class="btn" id="model-reset" type="button">Reset model parameters</button>
+          <button class="btn" id="share-link" type="button">Copy share link</button>
+        </div>
         <p class="fineprint" style="margin-top: 6px">Imagery: Sentinel-2 cloudless 2020 by <a href="https://s2maps.eu" target="_blank" rel="noopener">EOX</a> (contains modified Copernicus Sentinel data), CC BY-NC-SA 4.0. Elevation: Copernicus DEM GLO-90 (ESA/DLR/Airbus), GEBCO 2024. Terrain detail: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">Mapterhorn</a> (Copernicus GLO-30 and national open elevation data, see mapterhorn.com/attribution). Night lights derived from GHSL, European Commission JRC (GHS-BUILT-S R2023A). Time zones: timezone-boundary-builder, © OpenStreetMap contributors, ODbL.</p>
         <p class="x-h">Season</p>
         <div class="x-season"><span class="pill" id="month">June · Gate 6</span><button class="btn" id="play" type="button" aria-pressed="true">Pause</button></div>
@@ -237,7 +270,7 @@
         <p class="fineprint">The bar at the bottom spans today, 00:00 to 23:59 on your device clock. Drag it to see the sun, the moon and the stars at any minute; slide your finger up while dragging for minute-fine control. Four seconds after you let go the sky turns back to now (or tap Now). The band shows day and night at the centre of the view.</p>
         <p class="x-h">Move</p>
         <p class="fineprint">Drag to pan; scroll to zoom to the cursor; right- or Ctrl-drag to turn and tilt. Touch: one finger pans, pinch zooms, twist turns, two fingers up or down tilt; double-tap zooms in, two-finger tap zooms out, double-tap and drag to zoom. WASD/arrows and Q/E fly, Shift for speed.</p>
-        <p class="x-attr">© Esri · Trees: <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0) · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
+        <p class="x-attr">© Esri · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
       </aside>
       <aside class="x-info x-glass" id="info" hidden aria-live="polite">
         <h3 id="info-name"></h3>
@@ -313,7 +346,7 @@
         var $ = function (id) { return document.getElementById(id); };
 
         // UI first, so captions fill even if WebGL fails
-        var show = { dome: true, sky: true, borders: true, winds: true, cities: true, planes: true, spray: false, veg: true, cine: true, lbox: false }, playing = true;
+        var show = { dome: true, sky: true, borders: true, winds: false, cities: true, planes: false, spray: false, veg: false, cine: true, lbox: false }, playing = true;
         var lab = { reg: true, cty: true, bib: true, city: true, enoch: false }, labSaved = null; // Countries and Cities on by default
         var YEAR = 2026; // the map shows the present day only (history removed 2026-11-18)
         document.querySelectorAll(".x-tog[data-t]").forEach(function (b) {
@@ -453,7 +486,7 @@
           function up(im) {
             if (t.version > 0 && t.image && (t.image.width || t.image.naturalWidth) !== im.naturalWidth) t.dispose(); // new size: GL storage is reallocated
             t.image = im;
-            if (MOB && id !== "ids" && im.naturalWidth > 2048) { // phones: a 4K disc texture is downscaled once to 2K
+            if (MOB && id !== "ids" && id !== "moon-tex" && id !== "sun-tex" && im.naturalWidth > 2048) { // Sun and Moon keep their 4K textures // phones: a 4K disc texture is downscaled once to 2K
               var c = document.createElement("canvas"); c.width = c.height = 2048;
               c.getContext("2d").drawImage(im, 0, 0, 2048, 2048); t.image = c;
             }
@@ -483,12 +516,12 @@
         scene.add(fill);
 
         // stars: set in the inner surface of the firmament only (radius 10.28, just inside the 10.3 dome); outside is void
-        var SN = 3500, sp = new Float32Array(SN * 3), sa = new Float32Array(SN * 3), sc = new Float32Array(SN * 3);
+        var SN = 9000, sp = new Float32Array(SN * 3), sa = new Float32Array(SN * 3), sc = new Float32Array(SN * 3);
         for (var i = 0; i < SN; i++) {
           var u = 0.04 + Math.random() * 0.96, th = Math.random() * Math.PI * 2, rr = 10.28, sq = Math.sqrt(1 - u * u);
           sp[i * 3] = rr * sq * Math.cos(th); sp[i * 3 + 1] = rr * u; sp[i * 3 + 2] = rr * sq * Math.sin(th);
           var mg = Math.pow(Math.random(), 3.2); // most stars faint, a few bright
-          sa[i * 3] = 0.9 + mg * 2.6; sa[i * 3 + 1] = 0.25 + mg * 0.75; sa[i * 3 + 2] = Math.random() * 6.283;
+          sa[i * 3] = 0.9 + mg * 3.4; sa[i * 3 + 1] = 0.22 + mg * 1.15; sa[i * 3 + 2] = Math.random() * 6.283;
           var tk = Math.random(), sc0 = tk < 0.3 ? [0.72, 0.82, 1.0] : tk < 0.75 ? [1.0, 0.98, 0.95] : tk < 0.92 ? [1.0, 0.9, 0.75] : [1.0, 0.8, 0.62];
           sc[i * 3] = sc0[0]; sc[i * 3 + 1] = sc0[1]; sc[i * 3 + 2] = sc0[2];
         }
@@ -499,8 +532,8 @@
         var starU = { uPx: { value: 1 }, uT: { value: 0 }, uTw: { value: 0 }, uDim: { value: 0 } };
         var starMat = new THREE.ShaderMaterial({
           transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: starU,
-          vertexShader: "#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec3 aS; attribute vec3 aC; uniform float uPx, uT, uTw, uDim; varying vec3 vC; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); float tw = 1.0 - uTw * 0.22 * (0.5 + 0.5 * sin(uT * 0.7 + aS.z)); vC = aC * aS.y * tw * (1.0 - 0.97 * uDim); gl_PointSize = aS.x * uPx; gl_Position = projectionMatrix * mv;\n#include <logdepthbuf_vertex>\n}",
-          fragmentShader: "#include <logdepthbuf_pars_fragment>\nvarying vec3 vC; void main(){\n#include <logdepthbuf_fragment>\nfloat d = length(gl_PointCoord - 0.5) * 2.0; if (d >= 1.0) discard; float a = exp(-d * d * 4.0); gl_FragColor = vec4(vC * a, 1.0); }"
+          vertexShader: "#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec3 aS; attribute vec3 aC; uniform float uPx, uT, uTw, uDim; varying vec3 vC; varying float vB; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); float tw = 1.0 - uTw * 0.22 * (0.5 + 0.5 * sin(uT * 0.7 + aS.z)); vC = aC * aS.y * tw * (1.0 - 0.97 * uDim); vB = aS.y; gl_PointSize = aS.x * uPx; gl_Position = projectionMatrix * mv;\n#include <logdepthbuf_vertex>\n}",
+          fragmentShader: "#include <logdepthbuf_pars_fragment>\nvarying vec3 vC; varying float vB; void main(){\n#include <logdepthbuf_fragment>\nvec2 pc = gl_PointCoord - 0.5; float d = length(pc) * 2.0; if (d >= 1.0) discard; float a = exp(-d * d * 4.0); float spike = smoothstep(0.75, 1.2, vB) * (exp(-abs(pc.x) * 42.0) + exp(-abs(pc.y) * 42.0)) * exp(-d * 2.6) * 0.55; gl_FragColor = vec4(vC * (a + spike), 1.0); }"
         }), stars = new THREE.Points(sg, starMat);
         stars.frustumCulled = false;
         stars.renderOrder = 4;
@@ -678,7 +711,7 @@
           return iceY(d, x, z, T);
         }
         var iceT = tex("ice", true, true), iceU = { uAM2: { value: new THREE.Vector2() } }, ICE_S = 0.00005; // ice texture repeats every 100 m
-        var iceMat = new THREE.MeshStandardMaterial({ map: iceT, bumpMap: iceT, bumpScale: 0.6, color: 0xe8f2fa, roughness: 0.92, metalness: 0, side: THREE.FrontSide });
+        var iceMat = new THREE.MeshStandardMaterial({ map: iceT, bumpMap: iceT, bumpScale: 0.6, color: 0xe8f2fa, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
         iceMat.onBeforeCompile = function (sh) {
           Object.assign(sh.uniforms, WU, iceU); sh.uniforms.uMix = uni.uMix;
           sh.vertexShader = "attribute float aYA, aK; attribute vec3 aNA; uniform float uMix; uniform vec2 uAM2;\n" + WVP + sh.vertexShader
@@ -690,10 +723,10 @@
           sh.fragmentShader = WFP + sh.fragmentShader
             .replace("#include <bumpmap_pars_fragment>", THREE.ShaderChunk.bumpmap_pars_fragment.split("bumpScale *").join("bumpScale * iceBF *").replace("vec2 dHdxy_fwd", "#define iceBF (1.0 - smoothstep(0.0002, 0.0015, length(vViewPosition)))\nvec2 dHdxy_fwd"))
             .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb *= 0.85 + 0.3 * texture2D(map, vUv * 0.071).g;") // a second, larger scale breaks the repeat
-            .replace("#include <output_fragment>", NIGHT);
+            .replace("#include <output_fragment>", NIGHT.split("#include <output_fragment>").join("outgoingLight += vec3(0.05, 0.075, 0.12) * (0.35 + 0.85 * nightK) + vec3(0.02, 0.03, 0.05) * mUp;\n#include <output_fragment>"));
         };
         var iceGeo = null, wall = new THREE.Mesh(new THREE.BufferGeometry(), iceMat);
-        wall.visible = false;
+        wall.visible = false; wall.frustumCulled = false; // floating origin must never cull the ring
         world.add(pick(wall, "ice"));
         function iceBuild() {
           var rows = [[0, 1, -0.00002], [0, 1, 0]].concat(ICE_D.map(function (d) { return [d, 0, 0]; })), NR = rows.length, W1 = ICE_N + 1, NV = NR * W1;
@@ -723,7 +756,7 @@
           wall.geometry.dispose(); wall.geometry = g; wall.visible = true;
         }
         // sea at the foot, bergs, and a faint glow line seen from afar
-        var sea = new THREE.Mesh(new THREE.RingGeometry(R, R + 0.08, 512).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x0b2233, roughness: 0.85, metalness: 0 }));
+        var sea = new THREE.Mesh(new THREE.RingGeometry(R, R + 0.08, 512).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x14344d, roughness: 0.85, metalness: 0, emissive: 0x0a1c2e, emissiveIntensity: 0.7 }));
         world.add(sea);
         var bergG = new THREE.IcosahedronGeometry(1, 1), bp = bergG.attributes.position;
         for (i = 0; i < bp.count; i++) { var bx = bp.getX(i), by = bp.getY(i), bz = bp.getZ(i), bk = 0.7 + 0.6 * hash(bx * 10 + bz * 3, by * 10 + bz * 7); bp.setXYZ(i, bx * bk, by * bk, bz * bk); }
@@ -739,8 +772,8 @@
           bergs.setMatrixAt(i, M4.compose(P, Q, S3));
         }
         world.add(bergs);
-        var rimGlow = new THREE.Mesh(new THREE.RingGeometry(R - 0.015, R + 0.035, 512).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
-        rimGlow.position.y = 0.0025;
+        var rimGlow = new THREE.Mesh(new THREE.RingGeometry(R - 0.015, R + 0.035, 512).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+        rimGlow.position.y = 0.0025; rimGlow.frustumCulled = false; rimGlow.renderOrder = 5; sea.frustumCulled = false;
         world.add(pick(rimGlow, "ice"));
 
         // soft glow markers: additive radial sprites resting on the terrain, gently pulsing
@@ -1089,39 +1122,47 @@
         world.add(sky);
         // the sun: a camera-facing quad drawing a limb-darkened photosphere and a soft corona that fades to zero at its edges
         var LOGV = "#include <common>\n#include <logdepthbuf_pars_vertex>\n", LOGF = "#include <logdepthbuf_pars_fragment>\n";
+        var sunU = { uT: { value: 0 }, uMap: { value: tex("sun-tex", false, true) } };
         var sun = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), new THREE.ShaderMaterial({
-          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+          uniforms: sunU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
           vertexShader: LOGV + "varying vec2 vP; void main(){ vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}",
-          fragmentShader: LOGF + "varying vec2 vP; void main(){\n#include <logdepthbuf_fragment>\n" +
+          fragmentShader: LOGF + "uniform float uT; uniform sampler2D uMap; varying vec2 vP;" +
+            "float sh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }" +
+            "float sn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sh(i), sh(i + vec2(1, 0)), f.x), mix(sh(i + vec2(0, 1)), sh(i + vec2(1, 1)), f.x), f.y); }" +
+            "void main(){\n#include <logdepthbuf_fragment>\n" +
             "float r = length(vP), rd = 0.12, q = clamp(r / rd, 0.0, 1.0); float mu = sqrt(max(1.0 - q * q, 0.0));" +
-            " vec3 disc = vec3(1.0, 0.96, 0.88) * (1.0 - 0.62 * (1.0 - mu) - 0.15 * (1.0 - mu * mu)) * 1.15; disc = mix(disc, vec3(1.0, 0.82, 0.6), (1.0 - mu) * 0.35);" +
+            " float gran = 0.82 + 0.36 * sn(vP * 90.0 + vec2(uT * 0.35, -uT * 0.22)) * sn(vP * 47.0 - vec2(uT * 0.18, uT * 0.27));" +
+            " vec3 texc = texture2D(uMap, vP / (2.0 * rd) + 0.5).rgb; vec3 disc = texc * (1.0 - 0.62 * (1.0 - mu) - 0.15 * (1.0 - mu * mu)) * 1.9 * gran; disc = mix(disc, vec3(1.0, 0.8, 0.55), (1.0 - mu) * 0.35);" +
             " float inD = 1.0 - smoothstep(rd * 0.97, rd * 1.03, r);" +
-            " float x = max(r - rd, 0.0); float cor = (0.45 * exp(-x * 26.0) + 0.16 * exp(-x * 7.0)) * (1.0 - smoothstep(0.55, 1.0, r));" +
-            " vec3 c = disc * inD + vec3(1.0, 0.86, 0.62) * cor * (1.0 - inD); gl_FragColor = vec4(c, 1.0); }"
+            " float ang = atan(vP.y, vP.x); float stream = 0.65 + 0.7 * sn(vec2(ang * 4.5, r * 2.0 - uT * 0.05)) * sn(vec2(ang * 11.0 + 7.0, r * 3.5));" +
+            " float x = max(r - rd, 0.0); float cor = (0.55 * exp(-x * 24.0) + 0.22 * exp(-x * 6.0) * stream + 0.07 * exp(-x * 2.2) * stream) * (1.0 - smoothstep(0.7, 1.0, r));" +
+            " float prom = smoothstep(0.62, 0.92, sn(vec2(ang * 3.0 + uT * 0.045, r * 5.0 - uT * 0.3)) * sn(vec2(ang * 7.0 - uT * 0.03, r * 9.0 - uT * 0.55)) * 2.1) * exp(-x * 13.0) * (0.75 + 0.45 * sin(uT * 0.9 + ang * 5.0));" +
+            " float flare = smoothstep(0.78, 0.97, sn(vec2(ang * 2.0 - uT * 0.02, r * 3.0 - uT * 0.16))) * exp(-x * 4.5) * (0.6 + 0.4 * sin(uT * 0.55 + ang * 3.0));" +
+            " vec3 c = disc * inD + vec3(1.0, 0.87, 0.64) * cor * (1.0 - inD) + (vec3(1.0, 0.5, 0.2) * prom * 0.45 + vec3(1.0, 0.68, 0.34) * flare * 0.28) * (1.0 - inD); gl_FragColor = vec4(c, 1.0); }"
         }));
         sun.renderOrder = 6;
         sky.add(sun);
         var sunLight = new THREE.PointLight(0xfff2d8, 1.1, 18, 1.5);
         world.add(sunLight);
         // the moon: procedural maria, craters and fine mottling, lit by its phase with a faint earthshine
-        var moonU = { uL: { value: new THREE.Vector3(0, 0, 1) }, uA: { value: 1 } };
+        var moonTex = tex("moon-tex", false, true); var moonU = { uL: { value: new THREE.Vector3(0, 0, 1) }, uA: { value: 1 }, uMap: { value: moonTex } };
         var moon = new THREE.Mesh(new THREE.SphereGeometry(0.3, 48, 24), new THREE.ShaderMaterial({
           uniforms: moonU,
-          vertexShader: LOGV + "varying vec3 vO; varying vec3 vN; void main(){ vO = position / 0.3; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}",
-          fragmentShader: LOGF + "uniform vec3 uL; uniform float uA; varying vec3 vO; varying vec3 vN;\n" +
+          vertexShader: LOGV + "varying vec3 vO; varying vec3 vN; varying vec2 vUv; void main(){ vO = position / 0.3; vUv = uv; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}",
+          fragmentShader: LOGF + "uniform vec3 uL; uniform float uA; uniform sampler2D uMap; varying vec3 vO; varying vec3 vN; varying vec2 vUv;\n" +
             "float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\n" +
             "float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }\n" +
             "float fbm(vec3 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ s += a * vn(p); p = p * 2.07 + 3.1; a *= 0.5; } return s; }\n" +
             "float crat(vec3 p){ vec3 i = floor(p), f = fract(p); float o = 0.0; for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec3 g = vec3(float(x), float(y), float(z)); vec3 c = g + vec3(h3(i + g), h3(i + g + 7.1), h3(i + g + 13.7)) - f; float rr = 0.18 + 0.25 * h3(i + g + 3.3); float d = length(c) / rr; o += (d < 1.0 ? -0.5 * (1.0 - d * d) : 0.0) + 0.35 * exp(-(d - 1.0) * (d - 1.0) * 36.0); } return o; }\n" +
             "void main(){\n#include <logdepthbuf_fragment>\n" +
-            "vec3 p = normalize(vO); float mar = smoothstep(0.47, 0.6, fbm(p * 1.7 + 4.0)); float alb = 0.62 * mix(1.0, 0.58, mar) * (0.82 + 0.36 * fbm(p * 9.0));" +
-            " float cr = crat(p * 5.0) * 0.6 + crat(p * 11.0 + 2.0) * 0.4; alb *= 1.0 + 0.22 * cr;" +
-            " float l = dot(normalize(vN), normalize(uL)); float lit = smoothstep(-0.04, 0.3, l) * max(l, 0.0) * 1.25 + smoothstep(-0.04, 0.12, l) * 0.12;" +
+            "vec3 p = normalize(vO); vec3 alb3 = texture2D(uMap, vUv).rgb * 1.15; float alb = dot(alb3, vec3(0.333));" +
+            " float cr = crat(p * 14.0) * 0.5 + crat(p * 30.0 + 2.0) * 0.5; alb3 *= 1.0 + 0.13 * cr; alb = dot(alb3, vec3(0.333));" +
+            " float l = dot(normalize(vN), normalize(uL)); float lit = smoothstep(-0.02, 0.22, l) * pow(max(l, 0.0), 0.82) * 1.45 + smoothstep(-0.02, 0.1, l) * 0.1;" +
             " float rim = pow(1.0 - max(dot(normalize(vN), vec3(0.0, 0.0, 1.0)), 0.0), 3.0);" +
-            " vec3 c = vec3(alb) * vec3(1.0, 0.98, 0.95) * (lit + 0.07) + vec3(0.05, 0.06, 0.08) * rim; gl_FragColor = vec4(c, uA); }"
+            " vec3 c = alb3 * vec3(1.0, 0.98, 0.95) * lit + alb3 * vec3(0.32, 0.42, 0.62) * 0.1 * (1.0 - smoothstep(-0.05, 0.25, l)) + vec3(0.1, 0.13, 0.19) * rim * (0.35 + lit); gl_FragColor = vec4(c, uA); }"
         }));
-        var moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(200, 215, 240), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.18 }));
-        moonGlow.scale.set(1.3, 1.3, 1); moonGlow.renderOrder = 6;
+        var moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(200, 215, 240), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.26 }));
+        moonGlow.scale.set(1.7, 1.7, 1); moonGlow.renderOrder = 6;
         moon.add(moonGlow);
         sky.add(moon);
         // Moon phase lighting (view space): the lit limb faces the Sun's direction on screen and the lit share seen by the
@@ -1135,7 +1176,7 @@
           var i = Math.PI - ph; U.uL.value.copy(mlV).multiplyScalar(Math.cos(i)).addScaledVector(mlB, Math.sin(i)).normalize();
         }
         // the Moon in the ground sky: same body and phase, drawn where the model puts it (rises and sets with the date)
-        var moonSkyU = { uL: { value: new THREE.Vector3(0, 0, 1) }, uA: { value: 1 } };
+        var moonSkyU = { uL: { value: new THREE.Vector3(0, 0, 1) }, uA: { value: 1 }, uMap: { value: moonTex } };
         var moonSky = new THREE.Mesh(moon.geometry, moon.material.clone()); moonSky.material.uniforms = moonSkyU; moonSky.material.transparent = true; moonSky.material.depthWrite = false;
         moonSky.renderOrder = -40; moonSky.frustumCulled = false; moonSky.visible = false; scene.add(moonSky);
         var sunSkyDir = new THREE.Vector3(), moonSkyDir = new THREE.Vector3();
@@ -1641,6 +1682,7 @@
           e.mesh = new THREE.Mesh(ig, VG.mat); e.mesh.position.set(c0[0], 0, c0[1]); e.mesh.frustumCulled = false; e.n = P.length / 3; world.add(e.mesh);
         }
         function vegetation(cp, akm, now) {
+          return false; // removed 2026-12-14: no procedural trees or bushes; satellite imagery carries the ground
           var on = show.veg !== false && cp.y > 0 && akm < 5 && !!VG.U.uMap.value; VG.U.uT.value = now % 1000; VG.U.uLod.value = MOB ? 0.6 : 1.2;
           VG.tiles.forEach(function (e) { if (e.mesh) e.mesh.visible = on; });
           if (VG.Q.length) { var q = VG.Q.shift(), e0 = VG.tiles.get(q[0]); if (e0) try { vgBuild(e0, q[1], q[2], q[3], q[4], q[5]); } catch (er) { e0.fail = true; } }
@@ -1673,13 +1715,15 @@
             "vec3 tx(vec2 u){ return texture2D(uTex, clamp(u, 0.0005, 0.9995)).rgb; }\n" +
             "void main(){ vec2 u = vU, q = u - 0.5; float r2 = dot(q, q); vec3 c;\n" +
             " if (uHi > 0.5) { vec2 o = q * r2 * 0.012; c = vec3(tx(u + o).r, tx(u).g, tx(u - o).b); } else c = tx(u);\n" + // edge CA
-            " if (uHi > 0.5) { vec3 b = vec3(0.0); for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; vec3 s = tx(u + vec2(cos(a), sin(a)) * 6.0 / uRes); b += max(s - 0.72, 0.0); } c += b * 0.09; }\n" + // soft bloom
+            " { vec3 b = vec3(0.0); float br = uHi > 0.5 ? 7.0 : 5.0; for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; vec3 s = tx(u + vec2(cos(a), sin(a)) * br / uRes); b += max(s - 0.68, 0.0); } c += b * (uHi > 0.5 ? 0.13 : 0.1); }\n" + // bloom, every tier
             " float sv = uSun.z; if (sv > 0.0) { vec2 sp = uSun.xy; float lum = dot(tx(sp), vec3(0.3, 0.6, 0.1)); float k = sv * smoothstep(0.55, 0.95, lum); vec2 d = u - sp; d.x *= uRes.x / uRes.y;\n" +
             "  c += vec3(1.0, 0.78, 0.55) * k * (exp(-abs(d.y) * 260.0) * exp(-abs(d.x) * (uHi > 0.5 ? 2.2 : 5.0)) * 0.35 + exp(-length(d) * 9.0) * 0.12);\n" + // anamorphic streak + glow
-            "  if (uHi > 0.5) { vec3 gr = vec3(0.0); vec2 st = (sp - u) / 14.0; vec2 p = u; for (int i = 0; i < 14; i++) { p += st; gr += max(tx(p) - 0.8, 0.0); } c += gr / 14.0 * k * 0.45 * vec3(1.0, 0.9, 0.75); } }\n" + // god-rays
+            "  if (uHi > 0.5) { vec3 gr = vec3(0.0); vec2 st = (sp - u) / 14.0; vec2 p = u; for (int i = 0; i < 14; i++) { p += st; gr += max(tx(p) - 0.8, 0.0); } c += gr / 14.0 * k * 0.45 * vec3(1.0, 0.9, 0.75); }" +
+            "  vec2 ax = vec2(0.5) - sp; for (int i = 1; i <= 4; i++) { vec2 gp = sp + ax * float(i) * 0.55; float gd = length((u - gp) * vec2(uRes.x / uRes.y, 1.0)); c += vec3(0.55, 0.75, 0.65) * k * 0.05 * exp(-gd * gd * 90.0) / float(i); }" + // lens ghosts down the axis
+            "  c += vec3(1.0, 0.62, 0.38) * k * 0.1 * exp(-length(d) * 4.5); }\n" + // warm halation
             " float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(c, c * vec3(0.92, 1.0, 1.06), (1.0 - smoothstep(0.0, 0.45, l)) * 0.35); c = mix(c, c * vec3(1.06, 1.0, 0.9), smoothstep(0.45, 1.0, l) * 0.3);\n" + // teal/amber split
             " c = mix(c, c * vec3(1.12, 0.98, 0.82), uGold * 0.5); c = mix(c, c * vec3(0.85, 0.95, 1.15), uBlue * 0.45);\n" + // golden / blue hour
-            " c = mix(vec3(l), c, 1.06); c *= 1.0 - smoothstep(0.18, 0.72, r2 * 1.6) * 0.32;\n" + // gentle saturation, vignette
+            " c = mix(vec3(l), c, 1.08); c = c * c * (3.0 - 2.0 * clamp(c, 0.0, 1.0)) * 0.22 + c * 0.82; c *= 1.0 - smoothstep(0.16, 0.72, r2 * 1.6) * 0.38;\n" + // saturation, deep blacks, vignette
             " c += (h(u * uRes + fract(uT) * 91.7) - 0.5) * 0.028;\n" + // grain
             " float lb = step(abs(q.y), 0.5 * mix(1.0, clamp((uRes.x / uRes.y) / 2.39, 0.6, 1.0), uLB)); c *= lb;\n" +
             " gl_FragColor = vec4(c, 1.0); }" }));
@@ -1854,6 +1898,8 @@
           e.mesh = ms; e.done = true; world.add(ms); kick();
         }
         function buildings(cp, akm, now) { // called each frame in absolute coords
+          OB.tiles.forEach(function (e) { if (e.mesh) e.mesh.visible = false; });
+          return; // removed 2026-12-14: no procedural buildings or street furniture; real captured 3D only
           var on = cp.y > 0 && akm < 6 && ST.on, gk = on ? 1 - smooth(3, 6, akm) : 0;
           OB.U.uGM.value = (1 - gk) * M; // buildings rise out of the ground as you zoom in
           OB.tiles.forEach(function (e) { if (e.mesh) e.mesh.visible = on && gk > 0.01; });
@@ -1902,6 +1948,7 @@
         var selLabel = add("", 0, 0, "sel", "x-label--gold");
         var iceLabel = add("Ice wall, ends of the earth (1 Enoch 18:10)", 0, 10, "ice", "x-label--sky", 0.004, "ice");
         add("Firmament (Genesis 1:6-8)", 0, 0, "dome", "x-label--sky", 10.45, "dome");
+        add("Centre of the earth, north", 0, 0, "fixed", "x-label--sky", 0.08, null).cat = "enoch";
         add("Garden of Righteousness", 8.6, 0, "fixed", "x-label--gold", 0.08, "garden");
         add("Seven mountains", Math.cos(Math.PI / 4) * 8.8, Math.sin(Math.PI / 4) * 8.8, "fixed", "x-label--sky", 0.08, "mts");
         add("The Abyss (1 Enoch 18:11)", 0, 12, "abyss", "x-label--fire", -2.0, "abyss");
@@ -1912,6 +1959,7 @@
         add("A great gulf fixed (Luke 16:26)", gc.x, gc.z, "hades", "x-label--fire", -1.0, "gulf");
         add("Tartarus (2 Peter 2:4)", 0, 0, "hades", "x-label--fire", -3.3, "tartarus");
         add("Pillars of the earth (1 Samuel 2:8)", Math.cos(Math.PI / 8) * 7.5, Math.sin(Math.PI / 8) * 7.5, "hades", "x-label--sky", -1.6, "pillars");
+        labels.forEach(function (L) { if (!L.cat) L.cat = CAT[L.set]; }); // Enoch markers start off and the toggle really controls them
 
         // streaming detail: Esri imagery on a quadtree of Web Mercator tiles + self-hosted enoch-tiles relief (Copernicus DEM GLO-90 land, GEBCO 2024 sea) far out and Mapterhorn close up, true scale, drawn relative to each tile's center
         var TC = new Map(), EC = new Map(), TQ = [], TACT = 0, ROOTS = [], ST = { on: false, k: 0, c: [0, 0], rad: 0, t: 0, n: 0 }, tileRoot = new THREE.Group(), DEG = Math.PI / 180, ecx = null;
@@ -2339,8 +2387,8 @@
         var JER = ll(31.78, 35.22);
         var VIEWS = {
           above: function (d) { return [V(0, d * 1.05, 0.01), V(0, 0, 0)]; },
-          side: function (d) { return [V(0, -1.6, d), V(0, -1.8, 0)]; },
-          rim: function () { var h = 60 * M; return [V(0.0035, h * 0.5 + 0.0006, R + 0.009), V(-0.0008, h * 0.5, R)]; },
+          side: function (d) { return [V(0, 2.2, d), V(0, 1.0, 0)]; }, // outside the dome at disc level: dome, waters, ice wall, pillars and underside in one frame
+          rim: function () { return [V(0.02, 0.004, R + 0.06), V(-0.02, 0.001, R - 0.02)]; }, // 120 km outside the rim, 8 km up (above the 4 km ice plateau), looking across the ice wall into the disc
           ground: function () { var x = JER[0] + 0.0012, z = JER[1] + 0.0014; return [V(x, hAt(x, z) + 0.0000055, z), V(JER[0], hAt(JER[0], JER[1]) + 0.00002, JER[1])]; },
           hades: function () { return [V(1.5, -1.3, 7.8), V(-1.2, -2.8, 0)]; },
           home: function (d) { return [V(0, 0.53 * d, 0.85 * d), V(0, 0.5, 0)]; }
@@ -2703,13 +2751,28 @@
 
         // search: an in-file index of continents (CONTS), countries (CI names, formal names, ISO codes) and cities (CITIES)
         function fold(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); } // case- and diacritic-insensitive
-        var SIDX = [], Q_MAX = 8, FLY_S = 1.5, TORD = { Continent: 0, Country: 1, City: 2 };
+        var SIDX = [], Q_MAX = 8, FLY_S = 1.5, TORD = { Continent: 0, Place: 1, Country: 2, City: 3 };
         CONTS.forEach(function (d) { SIDX.push({ n: d[0], t: "Continent", lat: d[1], lon: d[2] }); });
         CI.forEach(function (c, i) { SIDX.push({ n: c.n, t: "Country", id: i + 1, lat: c.lat, lon: c.lon, alt: [c.f, c.iso] }); });
         CITIES.forEach(function (c) { SIDX.push({ n: c[0], t: "City", lat: c[1], lon: c[2] }); });
+        // biblical and Enoch places: lat/lon places fly like cities; x/z places sit on the disc itself
+        [
+          ["Jerusalem (biblical)", 31.78, 35.22, 15, null], ["Bethlehem", 31.705, 35.202, 15, null],
+          ["Nazareth", 32.70, 35.30, 15, null], ["Mount Hermon", 33.42, 35.86, 60, "hermon"],
+          ["Mount Sinai", 28.54, 33.98, 60, null], ["Babylon", 32.54, 44.42, 60, null],
+          ["Nineveh", 36.36, 43.15, 60, null], ["Ur of the Chaldees", 30.96, 46.10, 60, null],
+          ["Mount Ararat", 39.70, 44.30, 120, null], ["Eden", -64.8, 90, 4000, "eden"],
+          ["Garden of Righteousness", -64.8, 90, 4000, "garden"], ["Seven mountains", -22.4, 45, 4000, "mts"],
+          ["Ice wall, ends of the earth", -84, 0, 4000, "ice"], ["Firmament", 0, 0, 30000, "dome"],
+          ["Waters above the firmament", 0, 0, 30000, "waters"]
+        ].forEach(function (d) { SIDX.push({ n: d[0], t: "Place", lat: d[1], lon: d[2], altKm: d[3], info: d[4], tag: "Biblical / Enoch" }); });
+        SIDX.push({ n: "Prison of the stars", t: "Place", x: Math.cos(-0.9) * 15.6, z: Math.sin(-0.9) * 15.6, altKm: 30000, info: "prison", tag: "Biblical / Enoch" });
+        SIDX.push({ n: "North Pole, centre of the earth", t: "Place", lat: 90, lon: 0, altKm: 4000, info: null, tag: "Biblical / Enoch" });
+        SIDX.push({ n: "Sheol", t: "Place", view: "hades", info: "sheol", tag: "Biblical / Enoch" });
+        SIDX.push({ n: "Hades", t: "Place", view: "hades", info: "sheol", tag: "Biblical / Enoch" });
         SIDX.forEach(function (e) {
           e.f = fold(e.n); e.af = (e.alt || []).map(fold).filter(Boolean);
-          e.tag = e.t;
+          e.tag = e.tag || e.t;
         });
         function qFind(q) { // prefix matches first, then substring matches; up to 8
           q = fold(q); if (!q) return [];
@@ -2747,6 +2810,12 @@
         function qGo(e) {
           qOpen(false); sheetOpen(false); infoEl.hidden = true;
           var p, b;
+          if (e.t === "Place") {
+            if (e.view) { goView(e.view); if (e.info) openInfo(e.info); return; }
+            p = e.x != null ? [e.x, e.z] : ll(e.lat, e.lon);
+            if (e.info) openInfo(e.info);
+            return flyTo(V(p[0], 0, p[1]), (e.altKm || 60) / KM);
+          }
           if (e.t === "Continent") { p = ll(e.lat, e.lon); return flyTo(V(p[0], 0, p[1]), 4000 / KM); } // about 4,000 km up
           if (e.t === "City") { p = ll(e.lat, e.lon); return flyTo(V(p[0], ground(p[0], p[1]), p[1]), 15 / KM); } // about 15 km up
           if (e.t === "Country") { // select it (the spotlight card shows today's countries), then fit its extent
@@ -2778,10 +2847,49 @@
         qIn.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && qHits[0]) { ev.preventDefault(); qGo(qHits[0]); } });
         qRes.addEventListener("click", function (ev) { var bt = ev.target.closest("button[data-i]"); if (bt) qGo(qHits[+bt.dataset.i]); });
         addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !qEl.hidden) qOpen(false); }); // Escape closes
+
+        // tapping the Sun or the Moon: screen-space hit test, checked before labels and the firmament,
+        // so a tap on a body never falls through to the dome behind it
+        var bodyV = new THREE.Vector3();
+        function bodyTap(cx, cy) {
+          if (!show.sky) return null;
+          var bodies = [["sun", sun, 0.42], ["moon", moon, 0.3]], best = null, bestD = 1e9;
+          for (var i = 0; i < bodies.length; i++) {
+            var o = bodies[i][1];
+            if (!o.visible) continue;
+            bodyV.set(o.position.x - ANC0.x, o.position.y, o.position.z - ANC0.z);
+            var dist = camera.position.distanceTo(bodyV);
+            bodyV.project(camera);
+            if (bodyV.z > 1 || bodyV.z < -1) continue;
+            var px = (bodyV.x + 1) / 2 * innerWidth, py = (1 - bodyV.y) / 2 * innerHeight;
+            var radPx = Math.max(30, bodies[i][2] / Math.max(dist, 0.001) * (innerHeight / 2) / Math.tan(camera.fov * Math.PI / 360));
+            var d = Math.hypot(cx - px, cy - py);
+            if (d <= radPx && d < bestD) { best = bodies[i][0]; bestD = d; }
+          }
+          return best;
+        }
+        function fmtDeg(v, pos, neg) { return Math.abs(v).toFixed(1) + "\u00b0 " + (v >= 0 ? pos : neg); }
+        function openBody(kind) {
+          var k = SKN || skyAt(dayT), m = window.harkDbg.model();
+          function fmtMin(v) { if (v == null) return "--:--"; var t = Math.round(v) % 1440; return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); }
+          if (kind === "sun") {
+            $("info-name").textContent = "The Sun";
+            $("info-quote").textContent = "Gate " + EM.gate(k.sd) + " of six, on the " + EM.circName(EM.circ(k.sd)) + ": circuit radius " + Math.round(m.sunR_km).toLocaleString() + " km from the centre, height " + Math.round(EM.sunH * KM).toLocaleString() + " km above the disc. Overhead now at " + fmtDeg(k.sd, "N", "S") + ", " + fmtDeg(((k.sl / DEG) % 360 + 540) % 360 - 180, "E", "W") + ". At the view centre it stands " + m.sunEl.toFixed(1) + "\u00b0 over the horizon; sunrise " + fmtMin(m.rise) + ", sunset " + fmtMin(m.set) + ", day " + Math.floor(m.len / 60) + "h " + String(Math.round(m.len % 60)).padStart(2, "0") + "m. Daylight reaches " + Math.round(EM.dayKm).toLocaleString() + " km from the point beneath it.";
+            $("info-ref").textContent = "1 Enoch 72 \u00b7 live model state";
+          } else {
+            var age = ((k.ph / (2 * Math.PI)) % 1 + 1) % 1 * 29.53;
+            $("info-name").textContent = "The Moon";
+            $("info-quote").textContent = EM.phaseName(k.ph) + ", " + Math.round(EM.illum(k.ph) * 100) + "% lit, " + age.toFixed(1) + " days into its cycle. Overhead now at " + fmtDeg(k.md, "N", "S") + ", " + fmtDeg(((k.ml / DEG) % 360 + 540) % 360 - 180, "E", "W") + ", height " + Math.round(3 * KM).toLocaleString() + " km above the disc. At the view centre it stands " + m.moonEl.toFixed(1) + "\u00b0 over the horizon" + (m.moonEl > 0 ? ", up now." : ", below the horizon there now.");
+            $("info-ref").textContent = "1 Enoch 73-74 \u00b7 live model state";
+          }
+          if (window.onInfo) onInfo();
+          infoEl.hidden = false;
+        }
         renderer.domElement.addEventListener("pointerdown", function (ev) { down = [ev.clientX, ev.clientY, performance.now()]; });
         renderer.domElement.addEventListener("pointerup", function (ev) {
           if (!down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) >= 8 || performance.now() - down[2] >= 250) return;
           down = null;
+          var bt = bodyTap(ev.clientX, ev.clientY); if (bt) return openBody(bt);
           var af = acTap(ev.clientX, ev.clientY); if (af) { infoEl.hidden = true; return acOpen(af); }
           var tc = cityAt(ev.clientX, ev.clientY); if (tc) { infoEl.hidden = true; return openCity(tc); }
           for (var li = 0; li < labels.length; li++) { // labels ignore the pointer; hit test them here
@@ -3109,6 +3217,65 @@
           return { ms: Math.round((dayT + 10957.5) * 86400000), la: la, lo: lo, sunEl: EM.elLL(la, lo, k.sd, k.sl), moonEl: EM.elLL(la, lo, k.md, k.ml, 1), dec: k.sd, gate: EM.gate(k.sd), circ: EM.circ(k.sd), sunR_km: (90 - k.sd) / 180 * 20015, rise: day.rise, set: day.set, len: day.len, polar: day.polar, moonPct: EM.illum(k.ph) * 100, phase: EM.phaseName(k.ph), dayKm: EM.dayKm, live: tsLive(), season: !!TS.season, base: tsBase().toDateString() };
         };
         window.harkDbg.elAt = function (x, z) { return sunElAt(x, z); };
+        // model panel: live prediction at the view centre plus the two parameters that drive it
+        (function () {
+          var read = $("model-read"), dayIn = $("model-day"), sunIn = $("model-sun"),
+              dayOut = $("model-day-out"), sunOut = $("model-sun-out");
+          if (!read || !dayIn || !sunIn) return;
+          function fmtMin(m) { if (m == null) return "--:--"; var t = Math.round(m) % 1440; return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); }
+          function fmtLen(m) { return Math.floor(m / 60) + "h " + String(Math.round(m % 60)).padStart(2, "0") + "m"; }
+          function sync() {
+            dayIn.value = EM.dayKm; sunIn.value = EM.sunH;
+            dayOut.textContent = Math.round(EM.dayKm).toLocaleString() + " km";
+            sunOut.textContent = Math.round(EM.sunH * KM).toLocaleString() + " km";
+          }
+          function update() {
+            if (!sheet.classList.contains("is-open")) return;
+            var m = window.harkDbg.model();
+            read.textContent = "Gate " + m.gate + " · Sun circuit " + Math.round(m.sunR_km).toLocaleString() + " km from centre" +
+              " · Sunrise " + fmtMin(m.rise) + " · Sunset " + fmtMin(m.set) + " · Day " + fmtLen(m.len) +
+              " · Moon " + m.moonPct.toFixed(0) + "% " + m.phase.toLowerCase();
+          }
+          dayIn.addEventListener("input", function () { EM.dayKm = +dayIn.value; sync(); update(); kick(); });
+          sunIn.addEventListener("input", function () { EM.sunH = +sunIn.value; sync(); update(); kick(); });
+          $("model-reset").addEventListener("click", function () { EM.dayKm = 10008; EM.sunH = 3; sync(); update(); kick(); });
+          // shareable links: view centre, altitude, date, model parameters and switched-off layers in the hash
+          var shareBtn = $("share-link");
+          function shareURL() {
+            var t = controls.target, llv = toLL(t.x + ANC0.x, t.z + ANC0.z), q = [];
+            if (camera.position.y < -0.1) q.push("view=hades");
+            else q.push("lat=" + llv[0].toFixed(4), "lon=" + llv[1].toFixed(4), "alt=" + Math.max(1, Math.round(camera.position.y * KM)));
+            q.push("date=" + encodeURIComponent(new Date((dayT + 10957.5) * 86400000).toISOString()));
+            if (EM.dayKm !== 10008) q.push("day=" + Math.round(EM.dayKm));
+            if (EM.sunH !== 3) q.push("sun=" + EM.sunH);
+            var off = Object.keys(show).filter(function (k) { return !show[k]; });
+            if (off.length) q.push("off=" + off.join(","));
+            return location.href.split("#")[0] + "#" + q.join("&");
+          }
+          if (shareBtn) shareBtn.addEventListener("click", function () {
+            var url = shareURL(), done = function () { shareBtn.textContent = "Link copied"; setTimeout(function () { shareBtn.textContent = "Copy share link"; }, 2000); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { location.hash = url.split("#")[1]; done(); });
+            else { location.hash = url.split("#")[1]; done(); }
+          });
+          (function restoreShare() {
+            if (!location.hash || location.hash.length < 3) return;
+            var q = {};
+            location.hash.slice(1).split("&").forEach(function (kv) { var i = kv.indexOf("="); if (i > 0) q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); });
+            if (q.day) EM.dayKm = Math.max(4000, Math.min(16000, +q.day || 10008));
+            if (q.sun) EM.sunH = Math.max(1, Math.min(6, +q.sun || 3));
+            if (q.off) q.off.split(",").forEach(function (k) {
+              if (k in show) { show[k] = false; var b = document.querySelector('.x-tog[data-t="' + k + '"]'); if (b) b.setAttribute("aria-pressed", "false"); }
+            });
+            if (q.date && !isNaN(Date.parse(q.date))) window.harkDbg.setUTC(q.date);
+            sync(); update();
+            if (q.view && VIEWS[q.view]) setTimeout(function () { goView(q.view); }, 350);
+            else if (q.lat != null && q.lon != null) {
+              var pp = ll(Math.max(-90, Math.min(90, +q.lat)), +q.lon), alt = Math.max(1, Math.min(200000, +q.alt || 4000));
+              setTimeout(function () { flyTo(V(pp[0], 0, pp[1]), alt / KM); }, 350);
+            }
+          })();
+          sync(); setInterval(update, 1000);
+        })();
         window.harkDbg.ts = function () { return { live: tsLive(), held: TS.held, drag: TS.drag, ret: !!TS.ret, min: tsMin(dayT), now: tsMin(skyNow() + dbgDT), txt: TS.txt, st: TS.st, sky: SKY[skyI][0] }; };
         var right = new THREE.Vector3(), fwd = new THREE.Vector3(), mvd = new THREE.Vector3();
         function resize() {
@@ -3261,7 +3428,8 @@
           WU.uNF.value = cp.y > 0 ? 1 - smooth(0.5, 2, akm) : 0; // moonlit floor raised below 2 km
           WU.uHz.value = Math.sqrt(2 * 6371 * Math.max(akm, 0.001) + akm * akm) / KM; WU.uHzK.value = cp.y > 0 ? 1 - smooth(50, 300, akm) : 0; // light haze at the true horizon, near the ground only
           var clkOn = cp.y > 0 && akm < 3 && Math.hypot(cp.x, cp.z) < R; CLK.x = cp.x; CLK.z = cp.z; if (clkOn !== CLK.on) { CLK.on = clkOn; clkTick(); } // clock HUD below 3000 m
-          altEl.textContent = (Math.abs(akm) < 10 ? akm.toFixed(3) : Math.abs(akm) < 1000 ? akm.toFixed(1) : Math.round(akm).toLocaleString()) + " km";
+          var aAbs = Math.abs(akm);
+          altEl.textContent = (akm < 0 ? "Depth " : "Altitude ") + (aAbs < 10 ? aAbs.toFixed(3) : aAbs < 1000 ? aAbs.toFixed(1) : Math.round(aAbs).toLocaleString()) + " km" + (akm < 0 ? " below disc" : "");
 
           // borders (today's only)
           bordDraw(show.borders && cp.y > 0 ? 0.55 : 0, akm);
@@ -3331,14 +3499,16 @@
             }
           }
           sky.visible = show.sky;
+          marks.forEach(function (m) { if (m.s.parent === world) m.s.visible = lab.enoch; }); // Enoch glow markers off by default
           sun.visible = cp.distanceTo(sun.position) > 1.0; moonGlow.visible = cp.distanceTo(moon.position) > 0.8; // no glow quad can fill the screen
           sunLight.intensity = show.sky ? 1.1 : 0;
           amb.intensity = show.sky ? 0.06 : 0.45;
           sun.quaternion.copy(camera.quaternion); // the sun quad always faces the viewer
+          sunU.uT.value = now % 3600;
           tsUI();
           var mph = sk.ph; // lunar phase: new at 0, full at pi
           moonLight(moon, moonU, mph);
-          rimGlow.material.opacity = 0.5 * smooth(0.2, 2.5, Math.hypot(rr - R, cp.y));
+          rimGlow.material.opacity = 0.34 + 0.3 * smooth(0.2, 2.5, Math.hypot(rr - R, cp.y));
 
           // Hades motion
           // slow, smooth breathing only: no fast or random changes, so nothing blinks
@@ -3404,6 +3574,16 @@
               // place names: continents far out; inside the selection when one is picked; near the center below 800 km
               if (op > 0.01 && PLACE[L.set] && sel.on && sel.mk) { if (!inSel(L) || (L.set === "K" && L.el.textContent === sel.name)) op = 0; }
               else if (op > 0.01 && PLACE[L.set] && !(akm < 800) && L.set !== "R") op = 0;
+              // near the ground, place names belong to the neighbourhood, not the horizon:
+              // keep only labels within a radius that grows with altitude
+              if (op > 0.01 && PLACE[L.set] && akm < 800 && !(sel.on && sel.mk) &&
+                  Math.hypot(L.p.x - cp.x, L.p.z - cp.z) > Math.max(0.02, altRef * 3)) op = 0;
+              // firmament and waters labels belong to side views, not projected over the disc from above
+              if (op > 0.01 && L.set === "dome" && (cp.y > 14 || cp.y < -0.1)) op = 0;
+              // Enoch feature labels stay out of street-level views unless they are nearby
+              if (op > 0.01 && L.set === "prison" && cp.y > 6 && Math.hypot(cp.x, cp.z) < 8) op = 0;
+              if (op > 0.01 && (L.set === "fixed" || L.set === "ice") && akm < 300 &&
+                  Math.hypot(L.p.x - cp.x, L.p.z - cp.z) > 1) op = 0;
               L.vb = op;
             } else op = L.vb || 0;
             if (sheolHide && L.set === "hades") op = 0;
