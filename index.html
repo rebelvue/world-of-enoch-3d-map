@@ -453,7 +453,7 @@
         // device profile: touch or narrow screens get a lighter pipeline
         var MOB = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window || innerWidth < 900;
         // phones: full sharpness when idle (min(devicePixelRatio, 2.5)), 1.5 while moving; tile budget and requests raised for close range
-        var PERF = MOB ? { prIdle: 2.5, prMove: 1.5, tiles: 200, cache: 300, G: 24, builds: 3, net: 12, ring: 2 } : { prIdle: 2, prMove: 1.5, tiles: 360, cache: 520, G: 32, builds: 5, net: 16, ring: 3 };
+        var PERF = MOB ? { prIdle: 2.5, prMove: 1.5, tiles: 300, cache: 900, G: 24, builds: 6, net: 20, ring: 3 } : { prIdle: 2, prMove: 1.5, tiles: 520, cache: 1400, G: 32, builds: 8, net: 24, ring: 4 }; // bigger cache + prefetch ring: tiles survive camera moves instead of reloading patchily
         var DPR = window.devicePixelRatio || 1, prNow = Math.min(DPR, PERF.prIdle);
         if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false; // hex colors are sRGB
         var renderer = new THREE.WebGLRenderer({ antialias: !MOB, logarithmicDepthBuffer: true, stencil: true });
@@ -2231,7 +2231,7 @@
           if (t.mesh) { var nk = t.mesh.material.userData.ntKey, ne = nk && NTC.get(nk); if (ne && --ne.u <= 0) { if (ne.tex) ne.tex.dispose(); NTC.delete(nk); } tileRoot.remove(t.mesh); t.mesh.geometry.index = null; /* keep the shared index buffer alive */ t.mesh.geometry.dispose(); var mi = t.mesh.material.map.image; t.mesh.material.map.dispose(); if (isBM(mi)) mi.close(); t.mesh.material.dispose(); }
           TC.delete(t.k);
         }
-        var TFADE = 0.35; // s: a new tile fades in over the base disc or over its parent
+        var TFADE = 0.65; // s: a new tile fades in over the base disc or over its parent
         function tshow(t, mode) { // 0 hidden, 1 opaque, 2 fading in (transparent, drawn after the opaque tiles and the base disc)
           var m = t.mesh, mt = m.material, tr = mode === 2;
           m.visible = mode > 0;
@@ -2253,7 +2253,7 @@
           else if (k) k.forEach(function (c) { if (c.st === 2) tdraw(c, dt); }); // parent not built yet: its built kids fade in over the base disc
         }
         // screen-space LOD: split a tile while one of its imagery texels covers more than TPX screen pixels
-        var ZMAX = 19, TPX = 1.5, tfr = new THREE.Frustum(), tpm = new THREE.Matrix4(), tsph = new THREE.Sphere(), tv3 = new THREE.Vector3();
+        var ZMAX = 19, TPX = 1.15, tfr = new THREE.Frustum(), tpm = new THREE.Matrix4(), tsph = new THREE.Sphere(), tv3 = new THREE.Vector3();
         function tgeo(t) { // tile centre and horizontal bounding radius on the disc (cached)
           if (t.rd) return;
           var n = 1 << t.z, c = ll(mlat((t.y + 0.5) / n), (t.x + 0.5) / n * 360 - 180), rd = 0;
@@ -2335,7 +2335,7 @@
             if (t.z < ZMAX && !kidFail(t)) cand.push.apply(cand, tsplit(t));
           }
           var nl = 0;
-          TC.forEach(function (t) { if (t.on === stamp) { if (!t.st) load(t); } else cancel(t); });
+          TC.forEach(function (t) { if (t.on === stamp) { t.offT = 0; if (!t.st) load(t); } else if (t.st === 1) { t.offT = (t.offT || 0) + 1; if (t.offT > 240) cancel(t); } }); // ~4 s grace: brief camera swings do not throw away loading tiles
           ROOTS.forEach(function (t) { if (t.st === 2) nl++; });
           if (TC.size > PERF.cache) Array.from(TC.values()).filter(function (t) { return t.on !== stamp; }).sort(function (a, b) { return a.on - b.on; }).slice(0, TC.size - PERF.cache).forEach(drop);
           pump();
