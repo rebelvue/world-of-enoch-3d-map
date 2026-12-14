@@ -2363,7 +2363,7 @@
         var VIEWS = {
           above: function (d) { return [V(0, d * 1.05, 0.01), V(0, 0, 0)]; },
           side: function (d) { return [V(0, 2.2, d), V(0, 1.0, 0)]; }, // outside the dome at disc level: dome, waters, ice wall, pillars and underside in one frame
-          rim: function () { return [V(0.01, 0.0012, R + 0.035), V(-0.01, 0.0002, R - 0.01)]; }, // 70 km outside the rim, 2.4 km up, looking across the ice wall into the disc
+          rim: function () { return [V(0.02, 0.004, R + 0.06), V(-0.02, 0.001, R - 0.02)]; }, // 120 km outside the rim, 8 km up (above the 4 km ice plateau), looking across the ice wall into the disc
           ground: function () { var x = JER[0] + 0.0012, z = JER[1] + 0.0014; return [V(x, hAt(x, z) + 0.0000055, z), V(JER[0], hAt(JER[0], JER[1]) + 0.00002, JER[1])]; },
           hades: function () { return [V(1.5, -1.3, 7.8), V(-1.2, -2.8, 0)]; },
           home: function (d) { return [V(0, 0.53 * d, 0.85 * d), V(0, 0.5, 0)]; }
@@ -2747,7 +2747,7 @@
         SIDX.push({ n: "Hades", t: "Place", view: "hades", info: "sheol", tag: "Biblical / Enoch" });
         SIDX.forEach(function (e) {
           e.f = fold(e.n); e.af = (e.alt || []).map(fold).filter(Boolean);
-          e.tag = e.t;
+          e.tag = e.tag || e.t;
         });
         function qFind(q) { // prefix matches first, then substring matches; up to 8
           q = fold(q); if (!q) return [];
