@@ -220,10 +220,10 @@
           <button class="x-tog" type="button" data-t="cities" aria-pressed="true">Cities</button>
           <button class="x-tog" type="button" data-t="cine" aria-pressed="true">Cinematic look</button>
           <button class="x-tog" type="button" data-t="lbox" aria-pressed="false">Letterbox</button>
-          <button class="x-tog" type="button" data-t="veg" aria-pressed="true">Trees &amp; bushes</button>
           <button class="x-tog" type="button" data-t="planes" aria-pressed="true">Aircraft</button>
           <button class="x-tog" type="button" data-t="spray" aria-pressed="false" title="Project chemtrail account. Official explanation: persistent contrails from ice crystals in humid air">Spray trails (chemtrail account)</button>
         </div>
+        <p class="fineprint">Aircraft and spray trails show at flight altitude. Wind portals, borders and cities follow the view.</p>
         <p class="x-h">Labels</p>
         <div>
           <button class="x-tog" type="button" data-l="reg" aria-pressed="true">Continents / regions</button>
@@ -247,6 +247,7 @@
           <label>Daylight radius <output id="model-day-out"></output><input id="model-day" type="range" min="4000" max="16000" step="100" /></label>
           <label>Sun height <output id="model-sun-out"></output><input id="model-sun" type="range" min="1" max="6" step="0.1" /></label>
           <button class="btn" id="model-reset" type="button">Reset model parameters</button>
+          <button class="btn" id="share-link" type="button">Copy share link</button>
         </div>
         <p class="fineprint" style="margin-top: 6px">Imagery: Sentinel-2 cloudless 2020 by <a href="https://s2maps.eu" target="_blank" rel="noopener">EOX</a> (contains modified Copernicus Sentinel data), CC BY-NC-SA 4.0. Elevation: Copernicus DEM GLO-90 (ESA/DLR/Airbus), GEBCO 2024. Terrain detail: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">Mapterhorn</a> (Copernicus GLO-30 and national open elevation data, see mapterhorn.com/attribution). Night lights derived from GHSL, European Commission JRC (GHS-BUILT-S R2023A). Time zones: timezone-boundary-builder, © OpenStreetMap contributors, ODbL.</p>
         <p class="x-h">Season</p>
@@ -255,7 +256,7 @@
         <p class="fineprint">The bar at the bottom spans today, 00:00 to 23:59 on your device clock. Drag it to see the sun, the moon and the stars at any minute; slide your finger up while dragging for minute-fine control. Four seconds after you let go the sky turns back to now (or tap Now). The band shows day and night at the centre of the view.</p>
         <p class="x-h">Move</p>
         <p class="fineprint">Drag to pan; scroll to zoom to the cursor; right- or Ctrl-drag to turn and tilt. Touch: one finger pans, pinch zooms, twist turns, two fingers up or down tilt; double-tap zooms in, two-finger tap zooms out, double-tap and drag to zoom. WASD/arrows and Q/E fly, Shift for speed.</p>
-        <p class="x-attr">© Esri · Trees: <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0) · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
+        <p class="x-attr">© Esri · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
       </aside>
       <aside class="x-info x-glass" id="info" hidden aria-live="polite">
         <h3 id="info-name"></h3>
@@ -331,7 +332,7 @@
         var $ = function (id) { return document.getElementById(id); };
 
         // UI first, so captions fill even if WebGL fails
-        var show = { dome: true, sky: true, borders: true, winds: true, cities: true, planes: true, spray: false, veg: true, cine: true, lbox: false }, playing = true;
+        var show = { dome: true, sky: true, borders: true, winds: true, cities: true, planes: true, spray: false, veg: false, cine: true, lbox: false }, playing = true;
         var lab = { reg: true, cty: true, bib: true, city: true, enoch: false }, labSaved = null; // Countries and Cities on by default
         var YEAR = 2026; // the map shows the present day only (history removed 2026-11-18)
         document.querySelectorAll(".x-tog[data-t]").forEach(function (b) {
@@ -1659,6 +1660,7 @@
           e.mesh = new THREE.Mesh(ig, VG.mat); e.mesh.position.set(c0[0], 0, c0[1]); e.mesh.frustumCulled = false; e.n = P.length / 3; world.add(e.mesh);
         }
         function vegetation(cp, akm, now) {
+          return false; // removed 2026-12-14: no procedural trees or bushes; satellite imagery carries the ground
           var on = show.veg !== false && cp.y > 0 && akm < 5 && !!VG.U.uMap.value; VG.U.uT.value = now % 1000; VG.U.uLod.value = MOB ? 0.6 : 1.2;
           VG.tiles.forEach(function (e) { if (e.mesh) e.mesh.visible = on; });
           if (VG.Q.length) { var q = VG.Q.shift(), e0 = VG.tiles.get(q[0]); if (e0) try { vgBuild(e0, q[1], q[2], q[3], q[4], q[5]); } catch (er) { e0.fail = true; } }
@@ -1872,6 +1874,8 @@
           e.mesh = ms; e.done = true; world.add(ms); kick();
         }
         function buildings(cp, akm, now) { // called each frame in absolute coords
+          OB.tiles.forEach(function (e) { if (e.mesh) e.mesh.visible = false; });
+          return; // removed 2026-12-14: no procedural buildings or street furniture; real captured 3D only
           var on = cp.y > 0 && akm < 6 && ST.on, gk = on ? 1 - smooth(3, 6, akm) : 0;
           OB.U.uGM.value = (1 - gk) * M; // buildings rise out of the ground as you zoom in
           OB.tiles.forEach(function (e) { if (e.mesh) e.mesh.visible = on && gk > 0.01; });
@@ -1920,6 +1924,7 @@
         var selLabel = add("", 0, 0, "sel", "x-label--gold");
         var iceLabel = add("Ice wall, ends of the earth (1 Enoch 18:10)", 0, 10, "ice", "x-label--sky", 0.004, "ice");
         add("Firmament (Genesis 1:6-8)", 0, 0, "dome", "x-label--sky", 10.45, "dome");
+        add("Centre of the earth, north", 0, 0, "fixed", "x-label--sky", 0.08, null).cat = "enoch";
         add("Garden of Righteousness", 8.6, 0, "fixed", "x-label--gold", 0.08, "garden");
         add("Seven mountains", Math.cos(Math.PI / 4) * 8.8, Math.sin(Math.PI / 4) * 8.8, "fixed", "x-label--sky", 0.08, "mts");
         add("The Abyss (1 Enoch 18:11)", 0, 12, "abyss", "x-label--fire", -2.0, "abyss");
@@ -2737,6 +2742,7 @@
           ["Waters above the firmament", 0, 0, 30000, "waters"]
         ].forEach(function (d) { SIDX.push({ n: d[0], t: "Place", lat: d[1], lon: d[2], altKm: d[3], info: d[4], tag: "Biblical / Enoch" }); });
         SIDX.push({ n: "Prison of the stars", t: "Place", x: Math.cos(-0.9) * 15.6, z: Math.sin(-0.9) * 15.6, altKm: 30000, info: "prison", tag: "Biblical / Enoch" });
+        SIDX.push({ n: "North Pole, centre of the earth", t: "Place", lat: 90, lon: 0, altKm: 4000, info: null, tag: "Biblical / Enoch" });
         SIDX.push({ n: "Sheol", t: "Place", view: "hades", info: "sheol", tag: "Biblical / Enoch" });
         SIDX.push({ n: "Hades", t: "Place", view: "hades", info: "sheol", tag: "Biblical / Enoch" });
         SIDX.forEach(function (e) {
@@ -3169,6 +3175,41 @@
           dayIn.addEventListener("input", function () { EM.dayKm = +dayIn.value; sync(); update(); kick(); });
           sunIn.addEventListener("input", function () { EM.sunH = +sunIn.value; sync(); update(); kick(); });
           $("model-reset").addEventListener("click", function () { EM.dayKm = 10008; EM.sunH = 3; sync(); update(); kick(); });
+          // shareable links: view centre, altitude, date, model parameters and switched-off layers in the hash
+          var shareBtn = $("share-link");
+          function shareURL() {
+            var t = controls.target, llv = toLL(t.x + ANC0.x, t.z + ANC0.z), q = [];
+            if (camera.position.y < -0.1) q.push("view=hades");
+            else q.push("lat=" + llv[0].toFixed(4), "lon=" + llv[1].toFixed(4), "alt=" + Math.max(1, Math.round(camera.position.y * KM)));
+            q.push("date=" + encodeURIComponent(new Date((dayT + 10957.5) * 86400000).toISOString()));
+            if (EM.dayKm !== 10008) q.push("day=" + Math.round(EM.dayKm));
+            if (EM.sunH !== 3) q.push("sun=" + EM.sunH);
+            var off = Object.keys(show).filter(function (k) { return !show[k]; });
+            if (off.length) q.push("off=" + off.join(","));
+            return location.href.split("#")[0] + "#" + q.join("&");
+          }
+          if (shareBtn) shareBtn.addEventListener("click", function () {
+            var url = shareURL(), done = function () { shareBtn.textContent = "Link copied"; setTimeout(function () { shareBtn.textContent = "Copy share link"; }, 2000); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { location.hash = url.split("#")[1]; done(); });
+            else { location.hash = url.split("#")[1]; done(); }
+          });
+          (function restoreShare() {
+            if (!location.hash || location.hash.length < 3) return;
+            var q = {};
+            location.hash.slice(1).split("&").forEach(function (kv) { var i = kv.indexOf("="); if (i > 0) q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); });
+            if (q.day) EM.dayKm = Math.max(4000, Math.min(16000, +q.day || 10008));
+            if (q.sun) EM.sunH = Math.max(1, Math.min(6, +q.sun || 3));
+            if (q.off) q.off.split(",").forEach(function (k) {
+              if (k in show) { show[k] = false; var b = document.querySelector('.x-tog[data-t="' + k + '"]'); if (b) b.setAttribute("aria-pressed", "false"); }
+            });
+            if (q.date && !isNaN(Date.parse(q.date))) window.harkDbg.setUTC(q.date);
+            sync(); update();
+            if (q.view && VIEWS[q.view]) setTimeout(function () { goView(q.view); }, 350);
+            else if (q.lat != null && q.lon != null) {
+              var pp = ll(Math.max(-90, Math.min(90, +q.lat)), +q.lon), alt = Math.max(1, Math.min(200000, +q.alt || 4000));
+              setTimeout(function () { flyTo(V(pp[0], 0, pp[1]), alt / KM); }, 350);
+            }
+          })();
           sync(); setInterval(update, 1000);
         })();
         window.harkDbg.ts = function () { return { live: tsLive(), held: TS.held, drag: TS.drag, ret: !!TS.ret, min: tsMin(dayT), now: tsMin(skyNow() + dbgDT), txt: TS.txt, st: TS.st, sky: SKY[skyI][0] }; };
@@ -3474,6 +3515,7 @@
               // firmament and waters labels belong to side views, not projected over the disc from above
               if (op > 0.01 && L.set === "dome" && (cp.y > 14 || cp.y < -0.1)) op = 0;
               // Enoch feature labels stay out of street-level views unless they are nearby
+              if (op > 0.01 && L.set === "prison" && cp.y > 6 && Math.hypot(cp.x, cp.z) < 8) op = 0;
               if (op > 0.01 && (L.set === "fixed" || L.set === "ice") && akm < 300 &&
                   Math.hypot(L.p.x - cp.x, L.p.z - cp.z) > 1) op = 0;
               L.vb = op;
