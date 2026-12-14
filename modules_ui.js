@@ -34,3 +34,31 @@
     });
   });
 })();
+// Living earth on by default + X close on every info panel/tooltip.
+(function () {
+  "use strict";
+  var tries = 0;
+  (function autoLiving() {
+    if (window.ENOCH_LIVING && !ENOCH_LIVING.active()) { ENOCH_LIVING.toggle(); return; }
+    if (++tries < 40) setTimeout(autoLiving, 400);
+  })();
+  function addX(el, close) {
+    if (!el || el.querySelector(".enoch-x")) return;
+    if (getComputedStyle(el).position === "static") el.style.position = "relative";
+    var b = document.createElement("button");
+    b.className = "enoch-x"; b.textContent = "×"; b.setAttribute("aria-label", "Close");
+    b.style.cssText = "position:absolute;top:6px;right:6px;z-index:5;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,16,26,.55);color:#fff;font-size:17px;line-height:1;cursor:pointer";
+    b.addEventListener("click", function (ev) { ev.stopPropagation(); close(); });
+    el.appendChild(b);
+  }
+  setInterval(function () {
+    addX(document.querySelector(".enoch-cal"), function () { if (window.ENOCH_CALENDAR) ENOCH_CALENDAR.close(); });
+    addX(document.querySelector(".enoch-tools"), function () { if (window.ENOCH_TOOLS) ENOCH_TOOLS.close(); });
+    addX(document.getElementById("enoch-living-panel"), function () {
+      var p = document.getElementById("enoch-living-panel"); if (p) p.style.display = "none";
+    });
+    addX(document.getElementById("eclipse-banner"), function () {
+      var p = document.getElementById("eclipse-banner"); if (p) p.style.display = "none";
+    });
+  }, 800);
+})();
