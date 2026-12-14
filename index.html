@@ -2847,10 +2847,49 @@
         qIn.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && qHits[0]) { ev.preventDefault(); qGo(qHits[0]); } });
         qRes.addEventListener("click", function (ev) { var bt = ev.target.closest("button[data-i]"); if (bt) qGo(qHits[+bt.dataset.i]); });
         addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !qEl.hidden) qOpen(false); }); // Escape closes
+
+        // tapping the Sun or the Moon: screen-space hit test, checked before labels and the firmament,
+        // so a tap on a body never falls through to the dome behind it
+        var bodyV = new THREE.Vector3();
+        function bodyTap(cx, cy) {
+          if (!show.sky) return null;
+          var bodies = [["sun", sun, 0.42], ["moon", moon, 0.3]], best = null, bestD = 1e9;
+          for (var i = 0; i < bodies.length; i++) {
+            var o = bodies[i][1];
+            if (!o.visible) continue;
+            bodyV.set(o.position.x - ANC0.x, o.position.y, o.position.z - ANC0.z);
+            var dist = camera.position.distanceTo(bodyV);
+            bodyV.project(camera);
+            if (bodyV.z > 1 || bodyV.z < -1) continue;
+            var px = (bodyV.x + 1) / 2 * innerWidth, py = (1 - bodyV.y) / 2 * innerHeight;
+            var radPx = Math.max(30, bodies[i][2] / Math.max(dist, 0.001) * (innerHeight / 2) / Math.tan(camera.fov * Math.PI / 360));
+            var d = Math.hypot(cx - px, cy - py);
+            if (d <= radPx && d < bestD) { best = bodies[i][0]; bestD = d; }
+          }
+          return best;
+        }
+        function fmtDeg(v, pos, neg) { return Math.abs(v).toFixed(1) + "\u00b0 " + (v >= 0 ? pos : neg); }
+        function openBody(kind) {
+          var k = SKN || skyAt(dayT), m = window.harkDbg.model();
+          function fmtMin(v) { if (v == null) return "--:--"; var t = Math.round(v) % 1440; return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); }
+          if (kind === "sun") {
+            $("info-name").textContent = "The Sun";
+            $("info-quote").textContent = "Gate " + EM.gate(k.sd) + " of six, on the " + EM.circName(EM.circ(k.sd)) + ": circuit radius " + Math.round(m.sunR_km).toLocaleString() + " km from the centre, height " + Math.round(EM.sunH * KM).toLocaleString() + " km above the disc. Overhead now at " + fmtDeg(k.sd, "N", "S") + ", " + fmtDeg(((k.sl / DEG) % 360 + 540) % 360 - 180, "E", "W") + ". At the view centre it stands " + m.sunEl.toFixed(1) + "\u00b0 over the horizon; sunrise " + fmtMin(m.rise) + ", sunset " + fmtMin(m.set) + ", day " + Math.floor(m.len / 60) + "h " + String(Math.round(m.len % 60)).padStart(2, "0") + "m. Daylight reaches " + Math.round(EM.dayKm).toLocaleString() + " km from the point beneath it.";
+            $("info-ref").textContent = "1 Enoch 72 \u00b7 live model state";
+          } else {
+            var age = ((k.ph / (2 * Math.PI)) % 1 + 1) % 1 * 29.53;
+            $("info-name").textContent = "The Moon";
+            $("info-quote").textContent = EM.phaseName(k.ph) + ", " + Math.round(EM.illum(k.ph) * 100) + "% lit, " + age.toFixed(1) + " days into its cycle. Overhead now at " + fmtDeg(k.md, "N", "S") + ", " + fmtDeg(((k.ml / DEG) % 360 + 540) % 360 - 180, "E", "W") + ", height " + Math.round(3 * KM).toLocaleString() + " km above the disc. At the view centre it stands " + m.moonEl.toFixed(1) + "\u00b0 over the horizon" + (m.moonEl > 0 ? ", up now." : ", below the horizon there now.");
+            $("info-ref").textContent = "1 Enoch 73-74 \u00b7 live model state";
+          }
+          if (window.onInfo) onInfo();
+          infoEl.hidden = false;
+        }
         renderer.domElement.addEventListener("pointerdown", function (ev) { down = [ev.clientX, ev.clientY, performance.now()]; });
         renderer.domElement.addEventListener("pointerup", function (ev) {
           if (!down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) >= 8 || performance.now() - down[2] >= 250) return;
           down = null;
+          var bt = bodyTap(ev.clientX, ev.clientY); if (bt) return openBody(bt);
           var af = acTap(ev.clientX, ev.clientY); if (af) { infoEl.hidden = true; return acOpen(af); }
           var tc = cityAt(ev.clientX, ev.clientY); if (tc) { infoEl.hidden = true; return openCity(tc); }
           for (var li = 0; li < labels.length; li++) { // labels ignore the pointer; hit test them here
