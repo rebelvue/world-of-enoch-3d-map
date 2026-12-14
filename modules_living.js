@@ -60,7 +60,7 @@
     var t = performance.now() / 1000;
     if (clouds) clouds.rotation.y = t * 0.0022;
     if (aurora) aurora.material.uniforms.uT.value = t;
-    if (panel) panel.textContent = tideText();
+    if (panel) { var tx = panel.querySelector(".enoch-living-text"); if (!tx) { tx = document.createElement("span"); tx.className = "enoch-living-text"; panel.appendChild(tx); } tx.textContent = tideText(); }
     if (window.harkKick) harkKick();
   }
   function mount() {
