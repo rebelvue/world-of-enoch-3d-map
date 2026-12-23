@@ -243,7 +243,7 @@
         <button class="x-tog x-tog--go" id="ui-hide-item" type="button">Hide controls <span class="pill">H</span></button>
         <p class="x-h">Show</p>
         <div>
-          <button class="x-tog" type="button" data-t="dome" aria-pressed="true">Firmament</button>
+          <button class="x-tog" type="button" data-t="dome" aria-pressed="false">Firmament</button>
           <button class="x-tog" type="button" data-t="sky" aria-pressed="true">Sun &amp; moon</button>
           <button class="x-tog" type="button" data-t="borders" aria-pressed="true">Borders</button>
           <button class="x-tog" type="button" data-t="winds" aria-pressed="false">Wind portals</button>
@@ -362,7 +362,7 @@
         var $ = function (id) { return document.getElementById(id); };
 
         // UI first, so captions fill even if WebGL fails
-        var show = { dome: true, sky: true, borders: true, winds: false, cities: true, planes: false, spray: false, veg: false, cine: true, lbox: false }, playing = true;
+        var show = { dome: false, sky: true, borders: true, winds: false, cities: true, planes: false, spray: false, veg: false, cine: true, lbox: false }, playing = true;
         var lab = { reg: true, cty: true, bib: true, city: true, enoch: false }, labSaved = null; // Countries and Cities on by default
         var YEAR = 2026; // the map shows the present day only (history removed 2026-11-18)
         document.querySelectorAll(".x-tog[data-t]").forEach(function (b) {
@@ -390,7 +390,7 @@
         $("sheet-close").addEventListener("click", function () { sheetOpen(false); });
         var playBtn = $("play"), monthEl = $("month");
         // sky (sun, moon, stars) speed, independent of the timeline: days of sky time per real second; 0 = live clock, -1 = paused
-        var SKY = [["Live", 0, "Live, the current time"], ["24 min/d", 1 / 1440, "24 minutes per day"], ["1 min/d", 1 / 60, "1 minute per day"], ["10 s/d", 1 / 10, "10 seconds per day"], ["1 s/d", 1, "1 second per day"], ["1 s/wk", 7, "1 second per week"], ["Paused", -1, "Paused"]]; // faster speeds run the date on: seasons, gates and Moon phases change
+        var SKY = [["Live", 0, "Live, the current time"], ["24 min/d", 1 / 1440, "24 minutes per day"], ["1 min/d", 1 / 60, "1 minute per day"], ["10 s/d", 1 / 10, "10 seconds per day"], ["5 s/d", 1 / 5, "5 seconds per day"], ["1 s/d", 1, "1 second per day"], ["1 s/wk", 7, "1 second per week"], ["Paused", -1, "Paused"]]; // faster speeds run the date on: seasons, gates and Moon phases change
         var skyI = 0, skyLast = 0, skyEl = $("sky-spd");
         function setSky(i) {
           skyI = i; if (SKY[i][1] >= 0) skyLast = i;
@@ -617,12 +617,14 @@
         // blue-grey relief, a little brighter under a high full moon (uMoonW/uMoonP) and below 2 km (uNF) so the ground stays readable.
         // Night lights (GHSL built-up, European Commission JRC; r = sqrt(intensity), g unused) are added
         // on top as emission, switching on through dusk.
-        var NIGHT = "\nfloat sEl = sunElP(vWP.xz); float dayL = mix(1.0, pow(smoothstep(-18.0, 8.0, sEl), 2.6), uSunOn); float nightK = 1.0 - dayL;" +
+        var NIGHT = "\nfloat sEl = sunElP(vWP.xz); float dayL = mix(1.0, pow(smoothstep(-14.0, 6.0, sEl), 1.6), uSunOn); float nightK = 1.0 - dayL;" +
           "\nfloat mUp = uMoonP * smoothstep(-2.0, 10.0, elS(vWP.xz, uMoonS));" +
           "\nfloat nLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); vec3 nAlb = mix(vec3(nLum), diffuseColor.rgb, 0.12);" +
           "\nvec3 nCol = vec3(0.0033, 0.0075, 0.0296) * (1.0 + 0.6 * mUp) + nAlb * (vec3(0.035, 0.05, 0.095) * (1.0 + 1.3 * mUp) + vec3(0.05, 0.065, 0.11) * uNF);" +
           "\nvec3 twC = mix(vec3(1.0), vec3(0.55, 0.62, 0.95), smoothstep(2.0, -8.0, sEl) * (1.0 - smoothstep(-14.0, -18.0, sEl)));" + // blue hour tint on what daylight is left
-          "\noutgoingLight = mix(nCol, outgoingLight * twC * (0.62 + 0.38 * smoothstep(2.0, 55.0, sEl)), dayL);" +
+          "\nvec3 dayAlb = mix(vec3(nLum), diffuseColor.rgb, 1.18) * 1.2; dayAlb = mix(dayAlb, sqrt(max(dayAlb, 0.0)) * 0.6, 0.32);" + // sunlit ground: the imagery itself, full colour and lit (scene lights alone left it grey)
+          "\nvec3 dayCol = max(outgoingLight, dayAlb) * twC * (0.78 + 0.22 * smoothstep(0.0, 40.0, sEl));" +
+          "\noutgoingLight = mix(nCol, dayCol, dayL);" +
           "\nvec4 nl = texture2D(uNL, (vWP.xz + uNLA) / 20.0 + 0.5); float nI = nl.r * nl.r; float nlE = 1.0;" +
           "\nfloat lOn = uSunOn * (1.0 - smoothstep(-7.0, 1.0, sEl));" +
           "\nfloat nSt = mix(1.0, (0.25 + 1.5 * smoothstep(0.12, 0.42, nLum)) * nI, uNF);" + // close up the ~1 km glow follows the bright paved ground (streets, roofs) of the imagery instead of a flat wash
